@@ -7,6 +7,7 @@ import {
   winPct,
 } from '@ca/core';
 import { getGame, getSettings, saveAnalysis, setStatus } from '../db/repo';
+import { ENGINE_ID } from '../platform';
 import { EnginePool } from './uci-pool';
 
 let pool: EnginePool | null = null;
@@ -87,7 +88,7 @@ export async function analyzeGame(
 
   const { analysis, drills } = buildAnalysis({
     gameId: id,
-    engineId: 'stockfish-native',
+    engineId: ENGINE_ID,
     depth: s.depth,
     plies: pg.plies,
     evals,

@@ -16,27 +16,32 @@ import {
   listGames,
   saveSettings,
 } from '../db/repo';
+import { CHESSCOM_HEADERS } from '../platform';
 
-const UA = { 'User-Agent': 'chess-analyzer/0.1 (local, single-user app)' };
 const API = 'https://api.chess.com/pub/player';
 
 async function getJson(url: string) {
-  const res = await fetch(url, { headers: UA });
+  const res = await fetch(url, { headers: CHESSCOM_HEADERS });
   if (res.status === 404) throw new Error('Not found on Chess.com');
   if (!res.ok) throw new Error(`Chess.com returned ${res.status}`);
   return res.json() as Promise<any>;
 }
 
+const sha256 = async (s: string) =>
+  [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))]
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+
 const resultOf = (r: string | undefined, me: '1-0' | '0-1') =>
   r === me ? 'win' : r === '1/2-1/2' ? 'draw' : r === '*' ? '' : 'lose';
 
 /** Builds a GameRecord from one PGN game. Chess.com metadata (uuid, url, ratings) overrides headers when given. */
-export function recordFromPgn(
+export async function recordFromPgn(
   pgn: string,
   book: OpeningBook,
   username: string,
   meta: Partial<GameRecord> = {},
-): GameRecord | null {
+): Promise<GameRecord | null> {
   const [g] = parseGames(pgn);
   if (!g) return null;
   const h = g.headers;
@@ -48,7 +53,7 @@ export function recordFromPgn(
   const endTime =
     meta.endTime ?? (Date.parse(`${date}T${h.EndTime ?? h.UTCTime ?? '12:00:00'}Z`) || Date.now());
   return {
-    id: meta.id ?? new Bun.CryptoHasher('sha256').update(pgn.trim()).digest('hex').slice(0, 24),
+    id: meta.id ?? (await sha256(pgn.trim())).slice(0, 24),
     source: meta.source ?? 'pgn',
     url: meta.url ?? (h.Link?.includes('chess.com') ? h.Link : undefined),
     pgn,
@@ -79,9 +84,9 @@ export function recordFromPgn(
   };
 }
 
-function fromChesscomFeed(g: any, book: OpeningBook, username: string): GameRecord | null {
+async function fromChesscomFeed(g: any, book: OpeningBook, username: string): Promise<GameRecord | null> {
   if (g.rules !== 'chess' || !g.pgn) return null;
-  const rec = recordFromPgn(g.pgn, book, username, {
+  const rec = await recordFromPgn(g.pgn, book, username, {
     id: g.uuid,
     source: 'chesscom',
     url: g.url,
@@ -131,7 +136,7 @@ export function chesscomRoutes(book: OpeningBook) {
       for (const url of months) {
         const { games } = await getJson(url); // sequential on purpose: be polite to the API
         for (const g of [...games].reverse()) {
-          const rec = fromChesscomFeed(g, book, username);
+          const rec = await fromChesscomFeed(g, book, username);
           if (!rec) continue;
           if (body.sinceDays && rec.endTime < Date.now() - body.sinceDays * 86_400_000) continue;
           if (body.timeClasses?.length && !body.timeClasses.includes(rec.timeClass)) continue;
@@ -164,7 +169,7 @@ export function chesscomRoutes(book: OpeningBook) {
       const { games } = await getJson(`${API}/${String(h.White).toLowerCase()}/games/${y}/${mo}`);
       const g = games.find((x: any) => x.url.endsWith(`/${m[2]}`));
       if (!g) return c.json({ error: 'Game not found in the archive yet' }, 404);
-      const rec = fromChesscomFeed(g, book, getSettings().username);
+      const rec = await fromChesscomFeed(g, book, getSettings().username);
       if (!rec) return c.json({ error: 'Unsupported game (variant?)' }, 400);
       insertGame(rec);
       return c.json({ id: getGame(rec.id) ? rec.id : null, inserted: true });
@@ -181,7 +186,7 @@ export function chesscomRoutes(book: OpeningBook) {
     const ids: string[] = [];
     let skipped = 0;
     for (const chunk of chunks) {
-      const rec = recordFromPgn(chunk, book, username);
+      const rec = await recordFromPgn(chunk, book, username);
       if (!rec) continue;
       if (insertGame(rec)) ids.push(rec.id);
       else skipped++;

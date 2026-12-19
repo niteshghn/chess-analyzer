@@ -16,10 +16,12 @@
     "dev": "bun run --filter '*' dev",
     "build": "bun run --filter @ca/web build",
     "start": "bun run build && NODE_ENV=production bun apps/server/index.ts",
-    "test": "bun test packages",
+    "test": "bun test packages apps/web",
     "lint": "biome check .",
     "typecheck": "tsc --noEmit && bun run --filter @ca/web typecheck",
-    "demo:record": "bun scripts/record-demo.mjs"
+    "demo:record": "bun scripts/record-demo.mjs",
+    "test:e2e": "bun scripts/check-app.mjs",
+    "build:browser": "VITE_BACKEND=browser bun run build"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.2.0",

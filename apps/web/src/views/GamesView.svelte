@@ -132,7 +132,7 @@
   <section class="card h-fit p-4">
     <h1 class="mb-3 text-lg font-bold text-white">Import games</h1>
     <div class="mb-4 grid grid-cols-3 gap-1 rounded-lg bg-[#161512] p-1 text-sm">
-      {#each [['chesscom', 'Chess.com'], ['pgn', 'PGN'], ['url', 'Game URL']] as [k, l]}
+      {#each [['chesscom', 'Chess.com'], ['pgn', 'PGN'], ['url', 'Game URL']].filter(([k]) => !__BROWSER_BACKEND__ || k !== 'url') as [k, l]}
         <button class="rounded-md py-1.5 font-semibold {tab === k ? 'bg-[#302e2b] text-white' : 'text-[#8b8987]'}" onclick={() => (tab = k as typeof tab)}>{l}</button>
       {/each}
     </div>

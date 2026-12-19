@@ -1,8 +1,5 @@
 import { CLASS_META, MOTIF_LABEL, type PlyAnalysis, type TacticalMotif } from '@ca/core';
 import { Hono } from 'hono';
-import { apiLlm } from '../coach/api-llm';
-import { claudeCli } from '../coach/claude-cli';
-import { codexCli } from '../coach/codex-cli';
 import {
   getAnalysis,
   getCached,
@@ -13,6 +10,7 @@ import {
   updateCoachSummary,
   updatePlyLlm,
 } from '../db/repo';
+import { apiLlm, claudeCli, codexCli } from '../platform';
 import { overview } from './insights';
 
 type Provider = Settings['coachProvider'];

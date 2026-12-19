@@ -1,5 +1,10 @@
+const call = (path: string, init: RequestInit): Promise<Response> =>
+  __BROWSER_BACKEND__
+    ? import('../browser/backend').then((b) => b.request(path, init))
+    : fetch(`/api${path}`, init);
+
 async function req<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const res = await fetch(`/api${path}`, {
+  const res = await call(path, {
     method,
     headers: body === undefined ? {} : { 'content-type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),

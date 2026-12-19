@@ -12,7 +12,7 @@
 
 [![Demo: reviewing a game, drilling a mistake and asking the coach](docs/demo.gif)](docs/demo.mp4)
 
-[Watch the demo in full quality (MP4)](docs/demo.mp4)
+**[Try it in your browser](https://niteshghn.github.io/chess-analyzer/)** · [Watch the demo in full quality (MP4)](docs/demo.mp4)
 
 </div>
 
@@ -33,6 +33,16 @@
 | ![A drill with the piece to move highlighted](docs/screenshots/learn-from-mistakes.png) | ![The coach explaining the turning point of a game](docs/screenshots/coach-chat.png)    |
 | **Insights**                                                                            | **Games**                                                                               |
 | ![Accuracy trend and tactical blind spots](docs/screenshots/insights.png)               | ![Imported games with accuracy and key moves](docs/screenshots/games.png)               |
+
+## Try it online
+
+**<https://niteshghn.github.io/chess-analyzer/>** runs entirely in your browser, with nothing to install. Enter your Chess.com username and start. Compared with the local version:
+
+- It uses the smaller Stockfish 19 Lite engine.
+- It has the built-in rule coach only. AI coaches and Coach Chat need the local version.
+- Your games are saved in that browser, on that device. Clearing the site's data deletes them, and Safari may delete them after about a week without a visit.
+- You can import by username or PGN, but not by game URL, because Chess.com blocks that lookup from other websites.
+- It works in one tab at a time.
 
 ## Quick start
 
@@ -72,9 +82,23 @@ Engine depth, engine count, sound and the coach are in Settings (the gear icon).
 | `PORT`           | `3001`                     | Server port                                      |
 | `DB_PATH`        | `data/chess-analyzer.db`   | SQLite database. Delete the file to start fresh. |
 
+### Server or browser mode
+
+`VITE_BACKEND` decides at build time where the backend runs. Both modes share the same API code.
+
+| `VITE_BACKEND`     | Result                                                                                        |
+| ------------------ | --------------------------------------------------------------------------------------------- |
+| `server` (default) | The page talks to the Bun server, with native Stockfish, SQLite and AI coaches                |
+| `browser`          | A static site in `apps/web/dist-browser`, with no server, for GitHub Pages or any static host |
+
+```sh
+bun run build:browser                            # same as VITE_BACKEND=browser bun run build
+VITE_BACKEND=browser bun run --filter @ca/web dev # develop in browser mode
+```
+
 ### Privacy
 
-The server listens only on `127.0.0.1`, and your games, results and any API key you enter stay in the local SQLite file. Two things use the network:
+In the local version, the server listens only on `127.0.0.1`, and your games, results and any API key you enter stay in the local SQLite file. Two things use the network:
 
 - Syncing sends the username you enter to Chess.com's public API.
 - An AI coach sends the relevant game data to the provider you pick. The built-in rule coach sends nothing.
@@ -92,12 +116,13 @@ flowchart LR
   API --> CC["Chess.com<br/>public API"]
 ```
 
-| Path            | Contents                                                                                    |
-| --------------- | ------------------------------------------------------------------------------------------- |
-| `packages/core` | Move classification, accuracy, motifs, drill scheduling and PGN parsing, in pure TypeScript |
-| `apps/server`   | HTTP API, database, Stockfish pool, batch analysis and coach providers                      |
-| `apps/web`      | Single-page app                                                                             |
-| `scripts`       | Demo recorder                                                                               |
+| Path                   | Contents                                                                                    |
+| ---------------------- | ------------------------------------------------------------------------------------------- |
+| `packages/core`        | Move classification, accuracy, motifs, drill scheduling and PGN parsing, in pure TypeScript |
+| `apps/server`          | HTTP API, database, Stockfish pool, batch analysis and coach providers                      |
+| `apps/web`             | Single-page app                                                                             |
+| `apps/web/src/browser` | Browser replacements for the database, Stockfish and server process                         |
+| `scripts`              | Demo recorder and end-to-end check                                                          |
 
 ## Development
 
@@ -106,6 +131,7 @@ bun run dev         # server on 3001, Vite with hot reload on 5173
 bun run test
 bun run typecheck
 bun run lint
+bun run test:e2e    # against a running app; use an empty DB_PATH
 ```
 
 <details>

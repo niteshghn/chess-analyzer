@@ -322,7 +322,7 @@
         {#if drillCount}
           <a class="btn btn-hot py-2.5" href="#/learn?game={game.id}">🎯 Practice Mistakes ({drillCount})</a>
         {/if}
-        <a class="btn btn-cool py-2.5" href="#/chat?game={game.id}">💬 Chat with the coach about this game</a>
+        {#if !__BROWSER_BACKEND__}<a class="btn btn-cool py-2.5" href="#/chat?game={game.id}">💬 Chat with the coach about this game</a>{/if}
       {:else}
         <!-- Move-by-move review: fixed height so Next / the move list never jump between moves -->
         <div class="h-[208px] overflow-y-auto pr-1">

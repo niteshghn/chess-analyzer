@@ -36,14 +36,15 @@
         <input class="input w-full" bind:value={draft.username} placeholder="e.g. hikaru" />
       </label>
       <fieldset class="rounded-lg border border-[#2a2825] p-3">
-        <legend class="px-1 text-xs font-semibold tracking-wide text-[#8b8987] uppercase">Engine · {app.stockfish ? 'Native Stockfish ✓' : 'Stockfish not found'}</legend>
+        <legend class="px-1 text-xs font-semibold tracking-wide text-[#8b8987] uppercase">Engine · {app.stockfish ? (__BROWSER_BACKEND__ ? 'Stockfish 19 Lite in your browser ✓' : 'Native Stockfish ✓') : 'Stockfish not found'}</legend>
         <div class="grid grid-cols-2 gap-3">
           <label>Deep pass depth <input class="input mt-1 w-full" type="number" min="8" max="30" bind:value={draft.depth} /></label>
           <label>Fast sweep depth <input class="input mt-1 w-full" type="number" min="6" max="20" bind:value={draft.fastDepth} /></label>
           <label>Engine processes <input class="input mt-1 w-full" type="number" min="1" max="16" bind:value={draft.engines} /></label>
-          <label>Threads each <input class="input mt-1 w-full" type="number" min="1" max="16" bind:value={draft.threadsPerEngine} /></label>
+          {#if !__BROWSER_BACKEND__}<label>Threads each <input class="input mt-1 w-full" type="number" min="1" max="16" bind:value={draft.threadsPerEngine} /></label>{/if}
         </div>
       </fieldset>
+      {#if !__BROWSER_BACKEND__}
       <fieldset class="rounded-lg border border-[#2a2825] p-3">
         <legend class="px-1 text-xs font-semibold tracking-wide text-[#8b8987] uppercase">AI coach</legend>
         <div class="mb-3 flex flex-wrap gap-1.5">
@@ -71,6 +72,7 @@
           {/if}
         </div>
       </fieldset>
+      {/if}
       <BoardThemePicker />
       <label class="flex items-center gap-2"><input type="checkbox" bind:checked={draft.sound} class="accent-[#81b64c]" /> Move sounds</label>
     </div>

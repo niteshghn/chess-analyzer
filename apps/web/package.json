@@ -10,11 +10,13 @@
   "dependencies": {
     "@ca/core": "workspace:*",
     "chessground": "^9.2.1",
-    "chessops": "^0.15.2"
+    "chessops": "^0.15.2",
+    "sql.js": "1.17.0"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@tailwindcss/vite": "^4.3.5",
+    "@types/sql.js": "^1.16.1",
     "svelte": "^5.61.1",
     "svelte-check": "4",
     "tailwindcss": "^4.3.5",

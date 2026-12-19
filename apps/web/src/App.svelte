@@ -9,9 +9,11 @@
   import MistakesView from './views/MistakesView.svelte';
   import ReviewView from './views/ReviewView.svelte';
 
+  let startError = $state('');
+
   onMount(() => {
-    loadSettings();
-    refreshDue();
+    loadSettings().catch((e) => (startError = e.message));
+    refreshDue().catch(() => {});
     return onWs((m) => m.type === 'analysis:done' && refreshDue());
   });
 
@@ -21,7 +23,7 @@
     { path: '/insights', label: 'Insights' },
     { path: '/learn', label: 'Learn from Mistakes' },
     { path: '/chat', label: 'Coach Chat' },
-  ];
+  ].filter((t) => !__BROWSER_BACKEND__ || t.path !== '/chat'); // chat needs an AI on the server
   const section = $derived('/' + app.route.path.split('/')[1]);
   const p = $derived(live.progress);
 </script>
@@ -61,11 +63,13 @@
 </header>
 
 <main class="mx-auto max-w-[1400px] px-4 py-4">
-  {#if section === '/review'}
+  {#if startError}
+    <p class="mx-auto mt-16 max-w-md text-center text-lg text-white" role="alert">{startError}</p>
+  {:else if section === '/review'}
     {#key app.route.path}<ReviewView id={app.route.path.split('/')[2]} />{/key}
   {:else if section === '/insights'}
     <InsightsView />
-  {:else if section === '/chat'}
+  {:else if section === '/chat' && !__BROWSER_BACKEND__}
     {#key app.route.query.game}<ChatView />{/key}
   {:else if section === '/learn'}
     {#key app.route.query.game}<MistakesView />{/key}

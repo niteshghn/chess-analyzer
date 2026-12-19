@@ -1,6 +1,3 @@
-import { Database } from 'bun:sqlite';
-import { mkdirSync } from 'node:fs';
-import { dirname, join } from 'node:path';
 import {
   type Color,
   drillStatus,
@@ -9,11 +6,10 @@ import {
   isDue,
   type MistakeDrill,
 } from '@ca/core';
+import { db, ENGINE_DEFAULTS } from '../platform';
 
-const DB_PATH = process.env.DB_PATH ?? join(import.meta.dir, '../../../data/chess-analyzer.db');
-mkdirSync(dirname(DB_PATH), { recursive: true });
-export const db = new Database(DB_PATH, { create: true, strict: true });
-db.exec(await Bun.file(join(import.meta.dir, 'schema.sql')).text());
+export { db };
+
 // the in-memory queue does not survive a restart
 db.run(`UPDATE games SET analysis_status = 'none' WHERE analysis_status IN ('queued', 'analyzing')`);
 
@@ -35,8 +31,7 @@ const DEFAULTS: Settings = {
   username: '',
   depth: 16,
   fastDepth: 11,
-  engines: 4,
-  threadsPerEngine: 2,
+  ...ENGINE_DEFAULTS,
   coachProvider: 'rule',
   coachModel: '',
   apiKey: '',

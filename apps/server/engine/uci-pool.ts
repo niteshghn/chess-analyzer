@@ -1,6 +1,5 @@
 import type { EngineLine } from '@ca/core';
-
-export const STOCKFISH = process.env.STOCKFISH_PATH ?? Bun.which('stockfish');
+import { spawnEngine } from '../platform';
 
 export interface SearchOpts {
   depth: number;
@@ -9,9 +8,9 @@ export interface SearchOpts {
   onInfo?: (lines: EngineLine[]) => void;
 }
 
-/** One `stockfish` process speaking UCI over stdio. */
+/** One Stockfish instance speaking UCI. */
 export class UciEngine {
-  private proc: ReturnType<typeof Bun.spawn> & { stdin: import('bun').FileSink };
+  private proc = spawnEngine((l) => this.receive(l));
   private waiters: { match: (l: string) => boolean; resolve: (l: string) => void }[] = [];
   private onLine?: (line: string) => void;
   private ready: Promise<void>;
@@ -19,10 +18,6 @@ export class UciEngine {
   name = 'Stockfish';
 
   constructor(threads: number, hashMb = 64) {
-    if (!STOCKFISH)
-      throw new Error('Stockfish not found. Install it with `brew install stockfish` or set STOCKFISH_PATH.');
-    this.proc = Bun.spawn([STOCKFISH], { stdin: 'pipe', stdout: 'pipe', stderr: 'ignore' }) as never;
-    this.readLoop();
     this.ready = (async () => {
       // register the waiter before sending: all handshake lines can arrive in one chunk
       const uciok = this.until((l) => l === 'uciok');
@@ -39,26 +34,14 @@ export class UciEngine {
     })();
   }
 
-  private async readLoop() {
-    const decoder = new TextDecoder();
-    let buf = '';
-    for await (const chunk of this.proc.stdout as ReadableStream<Uint8Array>) {
-      buf += decoder.decode(chunk, { stream: true });
-      let nl = buf.indexOf('\n');
-      while (nl >= 0) {
-        const line = buf.slice(0, nl).trim();
-        buf = buf.slice(nl + 1);
-        this.onLine?.(line);
-        const w = this.waiters.findIndex((x) => x.match(line));
-        if (w >= 0) this.waiters.splice(w, 1)[0].resolve(line);
-        nl = buf.indexOf('\n');
-      }
-    }
+  private receive(line: string) {
+    this.onLine?.(line);
+    const w = this.waiters.findIndex((x) => x.match(line));
+    if (w >= 0) this.waiters.splice(w, 1)[0].resolve(line);
   }
 
   private send(cmd: string) {
-    this.proc.stdin.write(`${cmd}\n`);
-    this.proc.stdin.flush();
+    this.proc.send(cmd);
   }
 
   private until(match: (l: string) => boolean) {
