@@ -1,0 +1,14 @@
+{
+  "name": "@ca/server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun --watch index.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.22.0",
+    "@ca/core": "workspace:*",
+    "chessops": "^0.15.2",
+    "hono": "^4.10.0"
+  }
+}

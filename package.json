@@ -1,0 +1,31 @@
+{
+  "name": "chess-analyzer",
+  "private": true,
+  "description": "Local chess game review and mistake trainer, powered by Stockfish",
+  "license": "GPL-3.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/niteshghn/chess-analyzer.git"
+  },
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "bun run --filter '*' dev",
+    "build": "bun run --filter @ca/web build",
+    "start": "bun run build && NODE_ENV=production bun apps/server/index.ts",
+    "test": "bun test packages",
+    "lint": "biome check .",
+    "typecheck": "tsc --noEmit && bun run --filter @ca/web typecheck",
+    "demo:record": "bun scripts/record-demo.mjs"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.2.0",
+    "@types/bun": "^1.4.5",
+    "chessops": "0.15.2",
+    "playwright": "^1.66.1",
+    "typescript": "^5.9.0"
+  }
+}

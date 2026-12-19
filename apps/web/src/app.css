@@ -1,0 +1,196 @@
+@import 'tailwindcss';
+@import 'chessground/assets/chessground.base.css';
+@import 'chessground/assets/chessground.brown.css';
+@import 'chessground/assets/chessground.cburnett.css';
+
+@theme {
+  --color-bg: #161512;
+  --color-surface: #1e1d1a;
+  --color-surface-2: #262421;
+  --color-surface-3: #302e2b;
+  --color-line: #2a2825;
+  --color-ink: #e8e6e3;
+  --color-text: #bababa;
+  --color-muted: #8b8987;
+  --color-accent: #81b64c;
+  --color-accent-dark: #5d8a35;
+  --color-danger: #ca3431;
+  --font-sans: Inter, 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+html,
+body {
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border-radius: 8px;
+  padding: 0.45rem 0.85rem;
+  font-weight: 600;
+  font-size: 0.875rem;
+  background: var(--color-surface-3);
+  color: var(--color-ink);
+  transition: background 0.12s, transform 0.06s;
+}
+.btn:hover {
+  background: #3a3835;
+}
+.btn:active {
+  transform: translateY(1px);
+}
+.btn:disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+.btn-primary {
+  background: linear-gradient(180deg, #9ad45f, #6fae3b);
+  color: #fff;
+  box-shadow: 0 3px 0 var(--color-accent-dark), 0 6px 18px -6px #81b64c99;
+  text-shadow: 0 1px 0 #00000033;
+}
+.btn-primary:hover {
+  background: linear-gradient(180deg, #a8e06c, #7dbd45);
+}
+.chip {
+  border-radius: 999px;
+  padding: 0.25rem 0.7rem;
+  font-size: 0.8rem;
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-line);
+  color: var(--color-text);
+}
+.chip.on {
+  background: #3d5a26;
+  border-color: var(--color-accent);
+  color: #fff;
+}
+.input {
+  background: var(--color-bg);
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  padding: 0.45rem 0.7rem;
+  color: var(--color-ink);
+  font-size: 0.875rem;
+}
+.input:focus {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -1px;
+}
+
+/* board: colours come from the selected theme (lib/boardThemes.ts) */
+cg-board {
+  background-image: var(--board-img);
+  border-radius: 6px;
+  box-shadow: 0 0 0 3px var(--board-dark), 0 14px 44px -6px var(--board-glow);
+}
+cg-board square.last-move {
+  background-color: var(--board-hl);
+}
+.orientation-white .ranks :nth-child(odd),
+.orientation-white .files :nth-child(even),
+.orientation-black .ranks :nth-child(even),
+.orientation-black .files :nth-child(odd) {
+  color: var(--board-light);
+}
+.orientation-white .ranks :nth-child(even),
+.orientation-white .files :nth-child(odd),
+.orientation-black .ranks :nth-child(odd),
+.orientation-black .files :nth-child(even) {
+  color: var(--board-dark);
+}
+.cg-wrap coords {
+  font-weight: 700;
+}
+.shake {
+  animation: shake 0.35s;
+}
+@keyframes shake {
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: #3a3835;
+  border-radius: 4px;
+}
+.cg-wrap coords {
+  font-size: 11px;
+}
+
+/* review side panel: brighter, higher-contrast palette */
+.review-panel {
+  background: radial-gradient(120% 60% at 100% 0%, #2c3a5c55, transparent 60%), linear-gradient(180deg, #24222e, #1c1b19 70%);
+  border-color: #3a3650;
+}
+.title-grad {
+  background: linear-gradient(90deg, #a8e06c, #4fd1c5 55%, #7cc7ff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.tile {
+  width: 4.75rem;
+  border-radius: 10px;
+  padding: 0.3rem 0;
+  text-align: center;
+  font-weight: 800;
+  box-shadow: 0 0 0 2px var(--g), 0 6px 16px -6px var(--g);
+}
+.tile-w {
+  background: linear-gradient(160deg, #ffffff, #eef2f7);
+  color: #1f2937;
+}
+.tile-b {
+  background: linear-gradient(160deg, #3b3f58, #1d1f2e);
+  color: #fff;
+}
+.btn-hot {
+  background: linear-gradient(180deg, #ff7a59, #e8436e);
+  color: #fff;
+  box-shadow: 0 3px 0 #a8274a;
+}
+.btn-hot:hover {
+  background: linear-gradient(180deg, #ff8d6f, #f0577f);
+}
+.btn-cool {
+  background: linear-gradient(180deg, #4f9cf0, #2563eb);
+  color: #fff;
+  box-shadow: 0 3px 0 #1d4ed8;
+}
+.btn-cool:hover {
+  background: linear-gradient(180deg, #63aaf5, #3b74f0);
+}
+.btn-warm {
+  background: linear-gradient(180deg, #ffd24d, #f5a201);
+  color: #3a2a00;
+  box-shadow: 0 3px 0 #b77900;
+}
+.btn-warm:hover {
+  background: linear-gradient(180deg, #ffdc6e, #ffb11f);
+}

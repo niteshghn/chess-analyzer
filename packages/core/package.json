@@ -1,0 +1,12 @@
+{
+  "name": "@ca/core",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./*": "./*.ts"
+  },
+  "dependencies": {
+    "chessops": "^0.15.2"
+  }
+}

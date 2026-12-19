@@ -1,0 +1,24 @@
+{
+  "name": "@ca/web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "svelte-check"
+  },
+  "dependencies": {
+    "@ca/core": "workspace:*",
+    "chessground": "^9.2.1",
+    "chessops": "^0.15.2"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "@tailwindcss/vite": "^4.3.5",
+    "svelte": "^5.61.1",
+    "svelte-check": "4",
+    "tailwindcss": "^4.3.5",
+    "typescript": "5.9.3",
+    "vite": "^8.4.4"
+  }
+}
