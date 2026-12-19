@@ -82,7 +82,7 @@
     </div>
   </div>
 
-  <div class="grid gap-4 lg:grid-cols-2">
+  <div class="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[repeat(2,minmax(0,1fr))]">
     <!-- Accuracy trend -->
     <section class="card p-4">
       <div class="mb-2 flex items-center justify-between">
@@ -92,7 +92,7 @@
         </div>
       </div>
       <div class="relative">
-        <svg viewBox="0 0 {TW} {TH}" class="w-full" role="img" aria-label="Accuracy per game">
+        <svg viewBox="0 0 {TW} {TH}" class="w-full max-sm:[&_text]:text-[15px]" role="img" aria-label="Accuracy per game">
           {#each [accLo, (accLo + 100) / 2, 100] as g}
             <line x1={PAD.l} x2={TW - PAD.r} y1={ty(g, accLo, 100)} y2={ty(g, accLo, 100)} stroke="#2a2825" />
             <text x={PAD.l - 6} y={ty(g, accLo, 100) + 4} text-anchor="end" font-size="10" fill="#8b8987">{Math.round(g)}</text>
@@ -115,7 +115,7 @@
         {/if}
       </div>
       <h3 class="mt-3 mb-1 text-sm font-semibold text-[#bababa]">Estimated game rating</h3>
-      <svg viewBox="0 0 {TW} 110" class="w-full" role="img" aria-label="Estimated rating per game">
+      <svg viewBox="0 0 {TW} 110" class="w-full max-sm:[&_text]:text-[15px]" role="img" aria-label="Estimated rating per game">
         {#each [estLo, estHi] as g}
           <line x1={PAD.l} x2={TW - PAD.r} y1={10 + (1 - (g - estLo) / Math.max(1, estHi - estLo)) * 80} y2={10 + (1 - (g - estLo) / Math.max(1, estHi - estLo)) * 80} stroke="#2a2825" />
           <text x={PAD.l - 6} y={14 + (1 - (g - estLo) / Math.max(1, estHi - estLo)) * 80} text-anchor="end" font-size="10" fill="#8b8987">{g}</text>
@@ -129,7 +129,7 @@
       <h2 class="mb-1 font-bold text-white">Tactical blindspots</h2>
       <p class="mb-3 text-xs text-[#8b8987]">Motifs detected on your mistakes, misses and blunders</p>
       {#each o.motifs.slice(0, 9) as m}
-        <div class="tabular mb-2 grid grid-cols-[150px_1fr_2rem] items-center gap-2 text-sm">
+        <div class="tabular mb-2 grid grid-cols-[minmax(0,150px)_1fr_2rem] items-center gap-2 text-sm">
           <span class="truncate text-[#d6d4d1]">{m.label}</span>
           <div class="h-3.5 rounded-r bg-[#161512]"><div class="h-full rounded-r-[4px] bg-[#e58f2a]" style="width:{(m.count / motifMax) * 100}%"></div></div>
           <span class="text-right font-bold text-white">{m.count}</span>
@@ -147,7 +147,8 @@
           {/each}
         </div>
       </div>
-      <table class="tabular w-full text-sm">
+      <div class="overflow-x-auto">
+      <table class="tabular w-full min-w-[620px] text-sm">
         <thead class="text-left text-xs tracking-wide text-[#8b8987] uppercase">
           <tr><th class="pb-2">Opening</th><th class="pb-2 text-center">Games</th><th class="w-48 pb-2">W / D / L</th><th class="pb-2 text-center">Avg acc.</th><th class="pb-2">Most frequent early mistake</th></tr>
         </thead>
@@ -177,12 +178,13 @@
           {/each}
         </tbody>
       </table>
+      </div>
     </section>
 
     <!-- Time management -->
     <section class="card p-4">
       <h2 class="mb-3 font-bold text-white">Time management & tilt</h2>
-      <div class="tabular grid grid-cols-3 gap-3 text-center">
+      <div class="tabular grid gap-3 text-center sm:grid-cols-3">
         <div class="rounded-lg bg-[#161512] p-3"><div class="text-2xl font-extrabold text-white">{pct(o.time.timeTrouble, o.time.blunders)}%</div><div class="text-xs text-[#8b8987]">of blunders in time trouble<br />(&lt;30s or &lt;15% of base)</div></div>
         <div class="rounded-lg bg-[#161512] p-3"><div class="text-2xl font-extrabold text-white">{pct(o.time.impulsive, o.time.blunders)}%</div><div class="text-xs text-[#8b8987]">impulsive blunders<br />(&lt;2.5s with time left)</div></div>
         <div class="rounded-lg bg-[#161512] p-3"><div class="text-2xl font-extrabold text-white">{o.time.avgSecOnBlunders ?? '—'}s</div><div class="text-xs text-[#8b8987]">avg think on blunders<br />vs {o.time.avgSecOnOthers ?? '—'}s on other moves</div></div>
@@ -223,7 +225,7 @@
 
     <!-- AI report -->
     <section class="card p-4 lg:col-span-2">
-      <div class="mb-2 flex items-center gap-2">
+      <div class="mb-2 flex flex-wrap items-center gap-2">
         <h2 class="font-bold text-white">AI monthly coaching report</h2>
         <span class="text-xs text-[#8b8987]">via {PROVIDER_LABEL[app.settings?.coachProvider ?? 'rule']}</span>
         <button class="btn btn-primary ml-auto" onclick={genReport} disabled={report?.loading}>{report?.loading ? 'Writing…' : '✦ Generate training plan'}</button>

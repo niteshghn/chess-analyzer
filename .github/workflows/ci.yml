@@ -22,9 +22,10 @@ jobs:
       - run: bun run test
       - run: bun run build
       - run: bun run build:browser
-      - run: bunx playwright install --with-deps chromium-headless-shell
+      - run: bunx playwright install --with-deps chromium-headless-shell webkit
       - name: End-to-end check of the browser build
         run: |
           python3 -m http.server 8124 --bind 127.0.0.1 -d apps/web/dist-browser &
           sleep 1
           BROWSER=1 APP_URL=http://127.0.0.1:8124 bun run test:e2e
+          BROWSER=1 APP_URL=http://127.0.0.1:8124 ENGINE=webkit DEVICE='iPhone 13' bun run test:e2e

@@ -25,6 +25,8 @@
   let msg = $state<{ ok: boolean; text: string } | null>(null);
   let pgnText = $state('');
   let gameUrl = $state('');
+  let openImport = $state(false); // small screens fold the import form away once there are games
+  const foldImport = $derived(!openImport && (loading || total > 0));
 
   async function load() {
     const r = await api.get(`/games?limit=300${tcFilter ? `&timeClass=${tcFilter}` : ''}`);
@@ -127,10 +129,14 @@
   const eta = (s: number) => (s >= 60 ? `~${Math.floor(s / 60)}m ${s % 60}s left` : `~${s}s left`);
 </script>
 
-<div class="grid gap-4 lg:grid-cols-[360px_1fr]">
+<div class="grid grid-cols-[minmax(0,1fr)] gap-4 max-sm:gap-2 lg:grid-cols-[360px_minmax(0,1fr)]">
   <!-- Import panel -->
-  <section class="card h-fit p-4">
-    <h1 class="mb-3 text-lg font-bold text-white">Import games</h1>
+  <section class="card h-fit p-4 max-sm:p-3">
+    <div class="flex items-center justify-between">
+      <h1 class="text-lg font-bold text-white">Import games</h1>
+      {#if total > 0}<button class="btn btn-primary lg:hidden" aria-expanded={!foldImport} onclick={() => (openImport = !openImport)}>{foldImport ? '+ Add games' : 'Close'}</button>{/if}
+    </div>
+    <div class="mt-3 {foldImport ? 'max-lg:hidden' : ''}">
     <div class="mb-4 grid grid-cols-3 gap-1 rounded-lg bg-[#161512] p-1 text-sm">
       {#each [['chesscom', 'Chess.com'], ['pgn', 'PGN'], ['url', 'Game URL']].filter(([k]) => !__BROWSER_BACKEND__ || k !== 'url') as [k, l]}
         <button class="rounded-md py-1.5 font-semibold {tab === k ? 'bg-[#302e2b] text-white' : 'text-[#8b8987]'}" onclick={() => (tab = k as typeof tab)}>{l}</button>
@@ -184,6 +190,7 @@
       <input class="input mb-3 w-full" bind:value={gameUrl} placeholder="https://www.chess.com/game/live/123456789" />
       <button class="btn btn-primary w-full" onclick={importUrl} disabled={busy || !gameUrl}>Import & open</button>
     {/if}
+    </div>
     {#if msg}
       <div class="mt-3 rounded-md px-3 py-2 text-sm {msg.ok ? 'bg-[#81b64c]/15 text-[#a6d36f]' : 'bg-[#ca3431]/15 text-[#ff8a7a]'}">{msg.text}</div>
     {/if}
@@ -191,9 +198,9 @@
 
   <!-- Library -->
   <section class="card overflow-hidden">
-    <div class="flex flex-wrap items-center gap-2 border-b border-[#2a2825] px-4 py-3">
+    <div class="flex flex-wrap items-center gap-2 border-b border-[#2a2825] px-4 py-3 max-sm:px-3">
       <h2 class="text-lg font-bold text-white">Games <span class="tabular text-sm font-normal text-[#8b8987]">{total}</span></h2>
-      <div class="ml-3 flex gap-1.5">
+      <div class="flex flex-wrap gap-1.5 sm:ml-3">
         {#each [['', 'All'], ['bullet', 'Bullet'], ['blitz', 'Blitz'], ['rapid', 'Rapid'], ['daily', 'Daily']] as [k, l]}
           <button class="chip {tcFilter === k ? 'on' : ''}" onclick={() => ((tcFilter = k), load())}>{l}</button>
         {/each}
@@ -210,9 +217,10 @@
         No games yet. Sync your Chess.com games or paste a PGN to get started.
       </div>
     {:else}
-      <div class="max-h-[calc(100vh-190px)] overflow-y-auto">
-        <table class="tabular w-full text-sm [&_td]:pr-2 [&_th]:pr-2">
-          <thead class="sticky top-0 z-10 bg-[#1e1d1a] text-left text-xs tracking-wide text-[#8b8987] uppercase">
+      <div class="lg:max-h-[calc(100vh-190px)] lg:overflow-y-auto">
+        <!-- below md each row becomes a card: players + result, opening + accuracy, key moves + buttons -->
+        <table class="tabular w-full text-sm max-md:block md:[&_td]:pr-2 md:[&_th]:pr-2">
+          <thead class="max-md:hidden sticky top-0 z-10 bg-[#1e1d1a] text-left text-xs tracking-wide text-[#8b8987] uppercase">
             <tr>
               <th class="w-8 py-2 pl-4"><input type="checkbox" class="accent-[#81b64c]" aria-label="Select all" checked={selected.size === games.length && games.length > 0} onchange={(e) => (selected = (e.currentTarget as HTMLInputElement).checked ? new Set(games.map((g) => g.id)) : new Set())} /></th>
               <th class="py-2">Date</th>
@@ -225,15 +233,15 @@
               <th class="pr-4 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody class="max-md:block">
             {#each games as g (g.id)}
               {@const o = outcome(g)}
               {@const me = g.userColor}
               {@const isCurrent = p?.current?.gameId === g.id}
-              <tr class="border-t border-[#2a2825] hover:bg-white/[0.02] {selected.has(g.id) ? 'bg-[#81b64c]/[0.06]' : ''}">
-                <td class="py-2 pl-4"><input type="checkbox" class="accent-[#81b64c]" aria-label="Select game" checked={selected.has(g.id)} onchange={() => toggle(g.id)} /></td>
-                <td class="whitespace-nowrap text-[#8b8987]">{date(g.endTime)}</td>
-                <td class="max-w-[220px]">
+              <tr class="border-t border-[#2a2825] max-md:grid max-md:grid-cols-[2rem_minmax(0,1fr)_auto] max-md:items-center max-md:gap-y-1.5 max-md:px-3 max-md:py-3 hover:bg-white/[0.02] {selected.has(g.id) ? 'bg-[#81b64c]/[0.06]' : ''}">
+                <td class="max-md:row-span-3 md:py-2 md:pl-4"><input type="checkbox" class="accent-[#81b64c] max-md:h-5 max-md:w-5" aria-label="Select game" checked={selected.has(g.id)} onchange={() => toggle(g.id)} /></td>
+                <td class="whitespace-nowrap text-[#8b8987] max-md:hidden">{date(g.endTime)}</td>
+                <td class="max-md:col-start-2 max-md:row-start-1 md:max-w-[220px]">
                   {#each [['white', g.white], ['black', g.black]] as [c, pl]}
                     <div class="flex items-center gap-1.5 truncate">
                       <span class="h-2.5 w-2.5 shrink-0 rounded-sm {c === 'white' ? 'bg-[#e8e6e3]' : 'bg-[#4b4847]'}"></span>
@@ -242,17 +250,17 @@
                     </div>
                   {/each}
                 </td>
-                <td><span class="rounded px-2 py-0.5 text-xs font-bold {o.cls}">{o.label}</span></td>
-                <td class="max-w-[150px] truncate text-[#bababa]" title={g.openingName}>{g.openingName ?? '—'}</td>
-                <td class="text-center whitespace-nowrap text-[#bababa]"><span class="text-[#8b8987]">{TC_ICON[g.timeClass] ?? ''}</span> {tcLabel(g)}</td>
-                <td class="text-center whitespace-nowrap">
+                <td class="max-md:col-start-3 max-md:row-start-1 max-md:self-start max-md:text-right"><span class="rounded px-2 py-0.5 text-xs font-bold {o.cls}">{o.label}</span></td>
+                <td class="truncate text-[#bababa] max-md:col-span-2 max-md:col-start-2 max-md:text-xs md:max-w-[150px]" title={g.openingName}><span class="text-[#8b8987] md:hidden">{date(g.endTime)} · {tcLabel(g)} ·&nbsp;</span>{g.openingName ?? '—'}</td>
+                <td class="text-center whitespace-nowrap text-[#bababa] max-md:hidden"><span class="text-[#8b8987]">{TC_ICON[g.timeClass] ?? ''}</span> {tcLabel(g)}</td>
+                <td class="whitespace-nowrap max-md:col-start-3 max-md:row-start-1 max-md:self-end max-md:text-right md:text-center">
                   {#if g.whiteAccuracy !== undefined}
                     {@const mine = me === 'black' ? g.blackAccuracy : g.whiteAccuracy}
                     {@const theirs = me === 'black' ? g.whiteAccuracy : g.blackAccuracy}
                     <span class="font-bold text-white">{mine?.toFixed(1)}</span> <span class="text-[#6f6d6a]">vs</span> <span class="text-[#8b8987]">{theirs?.toFixed(1)}</span>
                   {:else}<span class="text-[#6f6d6a]">—</span>{/if}
                 </td>
-                <td>
+                <td class="max-md:col-start-2 max-md:row-start-3">
                   {#if g.badgeCounts}
                     <div class="flex items-center gap-2">
                       {#each [['brilliant', g.badgeCounts.brilliant], ['great', g.badgeCounts.great], ['miss', g.badgeCounts.miss], ['blunder', g.badgeCounts.blunder]] as [c, n]}
@@ -261,7 +269,7 @@
                     </div>
                   {/if}
                 </td>
-                <td class="pr-4 text-right whitespace-nowrap">
+                <td class="text-right whitespace-nowrap max-md:col-start-3 max-md:row-start-3 md:pr-4">
                   {#if g.analysisStatus === 'done'}
                     <a class="btn px-2.5 py-1 text-xs" href="#/review/{g.id}">Review</a>
                     {#if (g.badgeCounts?.blunder ?? 0) + (g.badgeCounts?.mistake ?? 0) + (g.badgeCounts?.miss ?? 0) > 0}
@@ -289,7 +297,7 @@
 </div>
 
 {#if selected.size || running}
-  <div class="fixed inset-x-0 bottom-4 z-30 mx-auto flex w-fit items-center gap-4 rounded-xl border border-[#3a3835] bg-[#262421] px-4 py-3 shadow-2xl">
+  <div class="fixed inset-x-2 bottom-[calc(1rem+var(--nav))] z-30 mx-auto flex w-fit items-center gap-4 max-sm:flex-wrap max-sm:justify-center max-sm:gap-2 rounded-xl border border-[#3a3835] bg-[#262421] px-4 py-3 shadow-2xl">
     {#if selected.size}
       <button class="btn btn-primary" onclick={() => analyze([...selected])}>
         Analyze {selected.size} selected game{selected.size === 1 ? '' : 's'} (depth {app.settings?.depth ?? 16})
@@ -297,7 +305,7 @@
       <button class="text-sm text-[#8b8987] hover:text-white" onclick={() => (selected = new Set())}>Clear</button>
     {/if}
     {#if running && p}
-      <div class="tabular flex items-center gap-3 text-sm text-[#d6d4d1]">
+      <div class="tabular flex items-center gap-3 text-sm text-[#d6d4d1] max-sm:flex-wrap max-sm:justify-center">
         <span class="h-2 w-40 overflow-hidden rounded bg-[#161512]"
           ><span class="block h-full bg-[#81b64c] transition-all" style="width:{((p.gamesDone + (p.current ? p.current.done / p.current.total : 0)) / p.gamesTotal) * 100}%"></span></span
         >

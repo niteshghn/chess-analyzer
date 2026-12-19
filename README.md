@@ -44,6 +44,8 @@
 - You can import by username or PGN, but not by game URL, because Chess.com blocks that lookup from other websites.
 - It works in one tab at a time.
 
+It works on phones and tablets too.
+
 ## Quick start
 
 You need [Bun](https://bun.sh) 1.3 or later and [Stockfish](https://stockfishchess.org/download/).
@@ -102,6 +104,10 @@ In the local version, the server listens only on `127.0.0.1`, and your games, re
 
 - Syncing sends the username you enter to Chess.com's public API.
 - An AI coach sends the relevant game data to the provider you pick. The built-in rule coach sends nothing.
+
+The hosted site can count visits with [GoatCounter](https://www.goatcounter.com), which uses no cookies. It receives the section you open (such as `/review`), the site that linked you here, your screen size, and the IP address and browser details that come with any web request, which GoatCounter uses for country and browser totals. It never receives your username or games. The local version counts nothing.
+
+To count visits on your own copy, set the repository variable `GOATCOUNTER_CODE` to your GoatCounter site code, or build with `VITE_GOATCOUNTER=<code>`.
 
 ## Architecture
 

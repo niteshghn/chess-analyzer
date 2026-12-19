@@ -18,12 +18,37 @@
   --font-sans: Inter, 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 
+/* height of the phone/tablet tab bar (App.svelte); zero where the tabs sit in the header */
+:root {
+  --nav: 0px;
+}
+@media (width < 64rem) {
+  :root {
+    --nav: calc(3.5rem + env(safe-area-inset-bottom));
+  }
+}
+/* fingers need bigger targets, and iOS zooms the page when a focused field is under 16px */
+@media (pointer: coarse) {
+  .btn {
+    min-height: 2.5rem;
+  }
+  .chip {
+    min-height: 2.25rem;
+  }
+  .input.input {
+    font-size: 16px;
+  }
+}
+
 html,
 body {
   background: var(--color-bg);
   color: var(--color-text);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+}
+main {
+  overflow-x: clip; /* chessground's a-h labels stick out past the board */
 }
 
 .tabular {
@@ -131,13 +156,15 @@ cg-board square.last-move {
     transform: translateX(6px);
   }
 }
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-::-webkit-scrollbar-thumb {
-  background: #3a3835;
-  border-radius: 4px;
+@media (pointer: fine) {
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #3a3835;
+    border-radius: 4px;
+  }
 }
 .cg-wrap coords {
   font-size: 11px;

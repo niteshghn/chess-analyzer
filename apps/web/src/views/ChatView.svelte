@@ -93,7 +93,7 @@
   const opp = (g: GameRecord) => (g.userColor === 'black' ? g.white : g.black);
 </script>
 
-<div class="mx-auto flex h-[calc(100vh-88px)] max-w-[900px] flex-col gap-3">
+<div class="mx-auto flex h-[calc(100dvh-88px-var(--nav))] max-w-[900px] flex-col gap-3">
   <div class="flex flex-wrap items-center gap-2">
     <h1 class="title-grad mr-2 text-xl font-extrabold">Coach Chat</h1>
     {#if game}
@@ -104,7 +104,7 @@
     {:else}
       <span class="rounded-full bg-[#81b64c]/15 px-3 py-1 text-xs font-semibold text-[#a8e06c]">About: all your analyzed games</span>
     {/if}
-    <div class="ml-auto flex flex-wrap gap-1.5">
+    <div class="flex flex-wrap gap-1.5 sm:ml-auto">
       {#each AI as p}
         <button class="chip {provider === p ? 'on' : ''}" onclick={() => (provider = p)}>{PROVIDER_LABEL[p]}</button>
       {/each}

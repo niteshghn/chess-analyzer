@@ -12,7 +12,7 @@
     posFromFen,
   } from '@ca/core';
   import type { DrawShape } from 'chessground/draw';
-  import { onDestroy, onMount } from 'svelte';
+  import { onDestroy, onMount, tick } from 'svelte';
   import BoardThemePicker from '../components/BoardThemePicker.svelte';
   import ClassIcon from '../components/ClassIcon.svelte';
   import ClassificationTable from '../components/ClassificationTable.svelte';
@@ -151,6 +151,7 @@
   }
 
   function goTo(n: number, sound = true) {
+    if (matchMedia('(width < 64rem)').matches) tick().then(() => window.scrollTo(0, 0)); // one column: bring the board back into view
     sandbox = null;
     liveLines = [];
     const next = Math.max(0, Math.min(plies.length, n));
@@ -241,23 +242,23 @@
 {:else if !id}
   <div class="card p-10 text-center text-[#8b8987]">Pick a game to review from <a class="text-[#81b64c]" href="#/games">your games</a>.</div>
 {:else if game}
-  <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_420px]">
+  <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 max-sm:gap-2 lg:grid-cols-[minmax(0,1fr)_420px]">
     <!-- Board column -->
-    <section class="mx-auto w-full" style="max-width:min(100%, calc(100vh - 200px))">
+    <section class="mx-auto w-full" style="max-width:min(100%, max(280px, calc(100dvh - 200px)))">
       <PlayerBar name={game[topName].username} rating={game[topName].rating} clock={clockFor(topName)} material={material[topName]} color={topName} isUser={game.userColor === topName} />
-      <div class="flex gap-2">
+      <div class="flex gap-2 max-sm:gap-1.5">
         <div class="shrink-0"><EvalBar cp={barEval.cp} mate={barEval.mate} {orientation} /></div>
         <div class="min-w-0 flex-1">
           <Board {fen} {orientation} {lastMove} movableColor="both" {shapes} onMove={onBoardMove} onWheel={(d) => goTo((sandbox ? sandbox.fromPly : ply) + d)} />
         </div>
       </div>
       <PlayerBar name={game[bottomName].username} rating={game[bottomName].rating} clock={clockFor(bottomName)} material={material[bottomName]} color={bottomName} isUser={game.userColor === bottomName} />
-      <div class="mt-2 flex justify-center"><BoardThemePicker /></div>
-      <p class="mt-1 text-center text-xs text-[#6f6d6a]">← → step · ↑ ↓ start/end · space autoplay · f flip · b best arrow · e explain · scroll over board · drag a piece to explore</p>
+      <div class="mt-2 flex justify-center {mode === 'review' ? 'max-lg:hidden' : ''}"><BoardThemePicker /></div>
+      <p class="mt-1 text-center text-xs text-[#6f6d6a] max-lg:hidden">← → step · ↑ ↓ start/end · space autoplay · f flip · b best arrow · e explain · scroll over board · drag a piece to explore</p>
     </section>
 
     <!-- Side panel -->
-    <aside class="card review-panel flex flex-col gap-3 p-4">
+    <aside class="card review-panel flex flex-col gap-3 p-4 max-sm:p-3">
       <div class="flex items-center gap-2">
         <h1 class="title-grad text-xl font-extrabold whitespace-nowrap">{mode === 'summary' ? 'Game Review' : 'Review'}</h1>
         <span class="truncate text-xs text-[#8b8987]">{game.openingName ?? ''}</span>
@@ -324,8 +325,8 @@
         {/if}
         {#if !__BROWSER_BACKEND__}<a class="btn btn-cool py-2.5" href="#/chat?game={game.id}">💬 Chat with the coach about this game</a>{/if}
       {:else}
-        <!-- Move-by-move review: fixed height so Next / the move list never jump between moves -->
-        <div class="h-[208px] overflow-y-auto pr-1">
+        <!-- Fixed height so Next / the move list never jump between moves. Small screens put the buttons first, right under the board. -->
+        <div class="max-lg:-order-1 lg:h-[208px] lg:overflow-y-auto lg:pr-1">
         {#if sandbox}
           <div class="rounded-lg border border-[#5c8bb0]/40 bg-[#5c8bb0]/10 p-3 text-sm">
             <div class="mb-1 flex items-center justify-between">
@@ -373,7 +374,8 @@
           </CoachBubble>
         {/if}
         </div>
-        <div class="grid grid-cols-3 gap-2">
+        <div class="grid gap-2 whitespace-nowrap max-sm:gap-1.5 max-sm:[&_.btn]:px-2.5 max-lg:-order-2 max-lg:grid-cols-[auto_1fr_1fr_1fr] lg:grid-cols-3">
+          <button class="btn lg:hidden" aria-label="Back one move" onclick={() => goTo((sandbox ? sandbox.fromPly : ply) - 1)}>◀</button>
           <button class="btn btn-warm" onclick={runExplain} disabled={!!sandbox || !cur?.classification}>💡 Explain</button>
           <button class="btn btn-cool {showBest ? 'ring-2 ring-white' : ''}" onclick={() => (showBest = !showBest)} disabled={!!sandbox || !cur?.classification}>★ Best</button>
           <button class="btn btn-primary" onclick={() => goTo(ply + 1)} disabled={ply >= plies.length}>Next →</button>

@@ -25,7 +25,7 @@
 </script>
 
 <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" role="presentation" onclick={(e) => e.target === e.currentTarget && (app.showSettings = false)}>
-  <div class="card w-full max-w-lg p-5" role="dialog" aria-modal="true" aria-label="Settings">
+  <div class="card max-h-full w-full max-w-lg overflow-y-auto p-5" role="dialog" aria-modal="true" aria-label="Settings">
     <div class="mb-4 flex items-center justify-between">
       <h2 class="text-lg font-bold text-white">Settings</h2>
       <button class="text-[#8b8987] hover:text-white" aria-label="Close" onclick={() => (app.showSettings = false)}>✕</button>

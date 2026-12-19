@@ -264,8 +264,8 @@
   const dueTotal = $derived(Math.max(stats.due, sessionDone));
 </script>
 
-<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_420px]">
-  <section class="mx-auto w-full" style="max-width:min(100%, calc(100vh - 170px))">
+<div class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 max-sm:gap-2 lg:grid-cols-[minmax(0,1fr)_420px]">
+  <section class="mx-auto w-full" style="max-width:min(100%, max(280px, calc(100dvh - 170px)))">
     {#if d}
       <div class="mb-2 flex items-center gap-2 text-sm text-[#bababa]">
         <span class="font-semibold text-white">{d.userColor === 'white' ? 'White' : 'Black'} to move</span>
@@ -273,7 +273,7 @@
         <span>{phase === 'intro' ? 'Watch your opponent’s move…' : phase === 'solved' ? 'Solved' : 'Find the best move'}</span>
       </div>
       <Board {fen} orientation={d.userColor} {lastMove} movableColor={movable} {shapes} {onMove} {shake} />
-      <div class="mt-3 flex justify-center"><BoardThemePicker /></div>
+      <div class="mt-3 flex justify-center max-lg:hidden"><BoardThemePicker /></div>
     {:else}
       <div class="card flex aspect-square flex-col items-center justify-center gap-3 p-10 text-center text-[#8b8987]">
         <div class="text-5xl">🎯</div>
@@ -289,12 +289,13 @@
     {/if}
   </section>
 
-  <aside class="card flex flex-col gap-3 p-4">
-    <div class="flex items-center gap-2">
+  <!-- small screens show the drill and its buttons first (under the board), then title, progress and queue -->
+  <aside class="card flex flex-col gap-3 p-4 max-sm:p-3">
+    <div class="flex items-center gap-2 max-lg:order-1">
       <h1 class="text-lg font-bold text-white">Learn from Mistakes</h1>
       <button class="btn ml-auto px-2.5 py-1 text-xs" onclick={() => (showFilters = !showFilters)}>⚲ Filters</button>
     </div>
-    <div>
+    <div class="max-lg:order-1">
       <div class="tabular mb-1 flex justify-between text-xs text-[#8b8987]">
         <span>{sessionDone} / {dueTotal} due today</span>
         <span>{stats.mastered} mastered · {stats.struggling} struggling · {stats.total} total</span>
@@ -305,7 +306,7 @@
     </div>
 
     {#if showFilters || gameFilter}
-      <div class="space-y-2 rounded-lg bg-[#161512] p-3 text-sm">
+      <div class="space-y-2 rounded-lg bg-[#161512] p-3 text-sm max-lg:order-1">
         {#if gameFilter}<div class="text-xs text-[#a6d36f]">Showing mistakes from one game · <a class="underline" href="#/learn">all games</a></div>{/if}
         <div class="flex flex-wrap gap-1.5">
           {#each ['blunder', 'miss', 'mistake'] as s}
@@ -327,7 +328,7 @@
 
     {#if d && opp}
       <div class="rounded-lg border border-[#2a2825] bg-[#161512] p-3 text-sm">
-        <div class="flex items-center gap-2 text-[#8b8987]">
+        <div class="flex flex-wrap items-center gap-x-2 text-[#8b8987]">
           <span>vs <b class="text-white">{opp.username}</b> ({opp.rating})</span>
           <span>·</span><span class="capitalize">{d.game.timeClass} {tcText(d.game.timeControl)}</span>
           <span>·</span><span>Move {d.moveNumber}</span>
@@ -341,11 +342,11 @@
       </div>
 
       {#if feedback}
-        <div class="rounded-lg px-3 py-2.5 text-sm font-semibold {feedbackCls[feedback.kind]}">{feedback.text}</div>
+        <div class="rounded-lg px-3 py-2.5 text-sm font-semibold max-lg:-order-1 {feedbackCls[feedback.kind]}">{feedback.text}</div>
       {/if}
 
       {#if phase !== 'solved'}
-        <div class="grid grid-cols-3 gap-2">
+        <div class="grid grid-cols-3 gap-2 max-lg:-order-2">
           <button class="btn {hintLevel >= 1 ? 'ring-1 ring-[#f7c631]' : ''}" onclick={hint} disabled={phase !== 'solving' || hintLevel >= 1}>💡 Coach hint</button>
           <button class="btn {hintLevel >= 2 ? 'ring-1 ring-[#f7c631]' : ''}" onclick={hint} disabled={phase !== 'solving' || hintLevel !== 1}>◎ Highlight piece</button>
           <button class="btn {hintLevel >= 3 ? 'ring-1 ring-[#f7c631]' : ''}" onclick={hint} disabled={phase !== 'solving' || hintLevel !== 2}>★ Show solution</button>
@@ -367,7 +368,7 @@
             <b class="text-white">{outcome.intervalDays} day{outcome.intervalDays === 1 ? '' : 's'}</b>
           </div>
         {/if}
-        <div class="grid grid-cols-2 gap-2">
+        <div class="grid grid-cols-2 gap-2 max-lg:-order-2">
           {#if altSolved}<button class="btn" onclick={retryBest}>Find {d.bestMoveSan}</button>{/if}
           <button class="btn" onclick={askWhy} disabled={coachWhy?.loading} title={PROVIDER_LABEL[app.settings?.coachProvider ?? 'rule']}>🗨 Ask coach why</button>
           <a class="btn" href="#/review/{d.gameId}?ply={d.ply}">Open in review</a>
@@ -378,7 +379,7 @@
         <button class="text-left text-xs text-[#8b8987] hover:text-white" onclick={next}>Skip this one →</button>
       {/if}
 
-      <div class="border-t border-[#2a2825] pt-2">
+      <div class="border-t border-[#2a2825] pt-2 max-lg:order-1">
         <div class="mb-1 text-xs font-semibold tracking-wide text-[#8b8987] uppercase">Queue ({drills.length})</div>
         <div class="max-h-48 space-y-0.5 overflow-y-auto">
           {#each drills as q, k (q.id)}

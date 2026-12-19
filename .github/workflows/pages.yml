@@ -29,6 +29,8 @@ jobs:
       - run: bun run build
         env:
           VITE_BACKEND: browser
+          # GoatCounter site code (repository variable). Visitor counts stay off while it is empty.
+          VITE_GOATCOUNTER: ${{ vars.GOATCOUNTER_CODE }}
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
