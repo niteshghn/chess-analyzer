@@ -21,7 +21,10 @@ import { CHESSCOM_HEADERS, CHESSCOM_SITE } from '../platform';
 const API = 'https://api.chess.com/pub/player';
 
 async function getJson(url: string) {
-  const res = await fetch(url, { headers: CHESSCOM_HEADERS });
+  // when Chess.com limits a network it sends a 403 or 429, which browsers report as a failed request
+  const res = await fetch(url, { headers: CHESSCOM_HEADERS }).catch(() => null);
+  if (!res || res.status === 403 || res.status === 429)
+    throw new Error('Chess.com is not answering right now. Try again in a few minutes.');
   if (res.status === 404) throw new Error('Not found on Chess.com');
   if (!res.ok) throw new Error(`Chess.com returned ${res.status}`);
   return res.json() as Promise<any>;
