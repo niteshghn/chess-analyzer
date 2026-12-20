@@ -57,6 +57,7 @@ export const ENGINE_DEFAULTS = {
   threadsPerEngine: 1,
 };
 export const CHESSCOM_HEADERS: Record<string, string> = {}; // browsers set their own User-Agent
+export const CHESSCOM_SITE: boolean = false;
 
 export function spawnEngine(onLine: (line: string) => void) {
   const wasm = new URL(engineWasm, location.href).href;

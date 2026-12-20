@@ -12,6 +12,7 @@ export interface Settings {
   apiKey: string;
   ollamaUrl: string;
   sound: boolean;
+  puzzleRating: number;
 }
 
 export const app = $state({

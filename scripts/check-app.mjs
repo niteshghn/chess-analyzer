@@ -1,4 +1,4 @@
-// End-to-end check of either build: import, analyse, review, what-if, drill, insights.
+// End-to-end check of either build: import, analyse, review, what-if, drill, insights, puzzles.
 // Usage: APP_URL=http://127.0.0.1:3001 bun scripts/check-app.mjs
 //   BROWSER=1            for the VITE_BACKEND=browser build
 //   ENGINE=webkit        or firefox (default chromium)
@@ -77,22 +77,30 @@ const navBox = await page
   .catch(() => null);
 assert.ok(nextBox.y + nextBox.height <= (navBox?.y ?? page.viewportSize().height), 'Next is off screen');
 const gameHash = await page.evaluate(() => location.hash);
-const box = await page.locator('cg-container').first().boundingBox();
-const at = (file, rank, white) => [
-  box.x + (((white ? file : 7 - file) + 0.5) * box.width) / 8,
-  box.y + (((white ? 7 - rank : rank) + 0.5) * box.height) / 8,
-];
-const white = (await page.locator('.cg-wrap.orientation-white').count()) > 0;
-// after 1. e4, answer c7-c5 instead of the game move: two taps on touch screens, a drag elsewhere
-if (device.hasTouch) {
-  await page.touchscreen.tap(...at(2, 6, white));
-  await page.touchscreen.tap(...at(2, 4, white));
-} else {
-  await page.mouse.move(...at(2, 6, white));
-  await page.mouse.down();
-  await page.mouse.move(...at(2, 4, white), { steps: 8 });
-  await page.mouse.up();
+// two taps on touch screens, a drag elsewhere
+async function playMove(uci) {
+  const box = await page.locator('cg-container').first().boundingBox();
+  const white = (await page.locator('.cg-wrap.orientation-white').count()) > 0;
+  const at = (square) => {
+    const file = square.charCodeAt(0) - 97;
+    const rank = Number(square[1]) - 1;
+    return [
+      box.x + (((white ? file : 7 - file) + 0.5) * box.width) / 8,
+      box.y + (((white ? 7 - rank : rank) + 0.5) * box.height) / 8,
+    ];
+  };
+  const [from, to] = [at(uci.slice(0, 2)), at(uci.slice(2, 4))];
+  if (device.hasTouch) {
+    await page.touchscreen.tap(...from);
+    await page.touchscreen.tap(...to);
+  } else {
+    await page.mouse.move(...from);
+    await page.mouse.down();
+    await page.mouse.move(...to, { steps: 8 });
+    await page.mouse.up();
+  }
 }
+await playMove('c7c5'); // after 1. e4, instead of the game move
 await page.getByText('Exploring a variation').waitFor();
 await page.getByText(/depth 1[2-9]|depth 2\d/).waitFor({ timeout: 20000 });
 ok('what-if board streams engine lines');
@@ -107,8 +115,65 @@ await page.getByText('Tactical blindspots').waitFor();
 await fitsScreen('Insights');
 ok('insights render');
 
+// "Trainee" may be a real Chess.com user, so answer for Chess.com here
+const stats = {
+  chess_rapid: { last: { rating: 1480 }, best: { rating: 1510 }, record: { win: 5, loss: 4, draw: 1 } },
+};
+if (inBrowser)
+  await page.route('https://api.chess.com/**', (r) =>
+    r.fulfill({ json: { ...stats, tactics: { highest: { rating: 1700 } } } }),
+  );
+else
+  await page.route('**/api/chesscom/ratings', (r) =>
+    r.fulfill({
+      json: {
+        username: 'trainee',
+        games: [{ type: 'rapid', rating: 1480, best: 1510, win: 5, loss: 4, draw: 1 }],
+        puzzles: { rating: 1650, best: 1700, attempts: 10, solved: 7 },
+      },
+    }),
+  );
+const puzzles = new Map();
+page.on('response', async (r) => {
+  if (!r.url().includes('/puzzles/') || !r.url().endsWith('.tsv')) return;
+  for (const line of (await r.text()).split('\n')) puzzles.set(line.slice(0, 5), line.split('\t'));
+});
+await page.goto(`${URL}/#/puzzles`);
+await page.getByRole('cell', { name: '1480' }).waitFor();
+const startRating = inBrowser ? '1700' : '1650'; // the hosted build can only see the best rating
+await page.waitForFunction((v) => document.querySelector('input[type=number]')?.value === v, startRating);
+await page.getByRole('button', { name: 'Start puzzles' }).click();
+const rating = async () => Number(await page.getByTestId('puzzle-rating').innerText());
+const inPhase = (p) => page.locator(`[data-phase="${p}"]`).waitFor();
+await inPhase('solving');
+const id = await page.locator('[data-puzzle]').getAttribute('data-puzzle');
+const solution = puzzles.get(id)[3].split(' ');
+for (let i = 1; i < solution.length; i += 2) {
+  await inPhase('solving');
+  await page.waitForTimeout(250); // let the opponent's piece land
+  await playMove(solution[i]);
+  await page.locator('[data-phase="solving"]').waitFor({ state: 'detached' }); // the move was taken
+}
+await inPhase('done');
+await page.getByText('Solved!').waitFor();
+await page.waitForFunction(
+  (v) => Number(document.querySelector('[data-testid=puzzle-rating]').textContent) > v,
+  Number(startRating),
+);
+const solvedRating = await rating();
+await fitsScreen('Puzzles');
+await page.getByRole('button', { name: 'Next puzzle' }).click();
+await inPhase('solving');
+assert.notEqual(await page.locator('[data-puzzle]').getAttribute('data-puzzle'), id);
+await page.getByRole('button', { name: 'Show solution' }).click();
+await inPhase('done');
+const missedRating = await rating();
+assert.ok(missedRating < solvedRating, 'a miss must lower the rating');
+ok(`puzzles start at ${startRating}, solved → ${solvedRating}, missed → ${missedRating}`);
+
 await page.waitForTimeout(600);
 await page.reload();
+assert.equal(await rating(), missedRating);
 await page.goto(`${URL}/${gameHash}`);
 await page.getByRole('button', { name: 'Start Review' }).waitFor();
 ok('data survives a reload');

@@ -8,6 +8,7 @@
   import GamesView from './views/GamesView.svelte';
   import InsightsView from './views/InsightsView.svelte';
   import MistakesView from './views/MistakesView.svelte';
+  import PuzzlesView from './views/PuzzlesView.svelte';
   import ReviewView from './views/ReviewView.svelte';
 
   let startError = $state('');
@@ -23,6 +24,7 @@
     { path: '/review', label: 'Review', short: 'Review', icon: '🔍' },
     { path: '/insights', label: 'Insights', short: 'Insights', icon: '📊' },
     { path: '/learn', label: 'Learn from Mistakes', short: 'Learn', icon: '🎯' },
+    { path: '/puzzles', label: 'Puzzles', short: 'Puzzles', icon: '🧩' },
     { path: '/chat', label: 'Coach Chat', short: 'Chat', icon: '💬' },
   ].filter((t) => !__BROWSER_BACKEND__ || t.path !== '/chat'); // chat needs an AI on the server
   const section = $derived('/' + app.route.path.split('/')[1]);
@@ -73,6 +75,8 @@
     <InsightsView />
   {:else if section === '/chat' && !__BROWSER_BACKEND__}
     {#key app.route.query.game}<ChatView />{/key}
+  {:else if section === '/puzzles'}
+    {#if app.settings}<PuzzlesView />{/if}
   {:else if section === '/learn'}
     {#key app.route.query.game}<MistakesView />{/key}
   {:else}

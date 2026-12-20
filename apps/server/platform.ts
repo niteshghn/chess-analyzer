@@ -22,6 +22,9 @@ export const CHESSCOM_HEADERS: Record<string, string> = {
   'User-Agent': 'chess-analyzer/0.1 (local, single-user app)',
 };
 
+/** Can we read www.chess.com pages? They have more than the public API, but block reads from other websites. */
+export const CHESSCOM_SITE: boolean = true;
+
 /** Starts one UCI engine and reports its output line by line. */
 export function spawnEngine(onLine: (line: string) => void) {
   if (!STOCKFISH)

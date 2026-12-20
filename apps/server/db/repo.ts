@@ -5,6 +5,7 @@ import {
   type GameRecord,
   isDue,
   type MistakeDrill,
+  nextPuzzleRating,
 } from '@ca/core';
 import { db, ENGINE_DEFAULTS } from '../platform';
 
@@ -25,6 +26,8 @@ export interface Settings {
   apiKey: string;
   ollamaUrl: string;
   sound: boolean;
+  /** current puzzle rating, 0 until the user picks a starting point */
+  puzzleRating: number;
 }
 
 const DEFAULTS: Settings = {
@@ -37,6 +40,7 @@ const DEFAULTS: Settings = {
   apiKey: '',
   ollamaUrl: 'http://localhost:11434',
   sound: true,
+  puzzleRating: 0,
 };
 
 export function getSettings(): Settings {
@@ -388,6 +392,33 @@ export function saveDrillSchedule(
     'UPDATE drills SET ease_factor = ?, interval_days = ?, repetitions = ?, next_review_at = ?, attempts = ?, last_result = ? WHERE id = ?',
     [s.easeFactor, s.intervalDays, s.repetitions, s.nextReviewAt, s.attempts, s.lastResult ?? null, id],
   );
+}
+
+// ---------- puzzles ----------
+export const puzzleStats = () =>
+  db
+    .query<{ attempts: number; solved: number; streak: number }, []>(
+      `SELECT COUNT(*) AS attempts, COALESCE(SUM(solved), 0) AS solved,
+        COALESCE(SUM(id > (SELECT COALESCE(MAX(id), 0) FROM puzzle_attempts WHERE solved = 0)), 0) AS streak
+      FROM puzzle_attempts`,
+    )
+    .get()!;
+
+export const donePuzzles = () =>
+  db
+    .query<{ puzzle_id: string }, []>('SELECT DISTINCT puzzle_id FROM puzzle_attempts')
+    .all()
+    .map((r) => r.puzzle_id);
+
+export function addPuzzleAttempt(puzzleId: string, puzzleRating: number, solved: boolean) {
+  const before = getSettings().puzzleRating;
+  const rating = nextPuzzleRating(before, puzzleRating, solved, puzzleStats().attempts);
+  db.run(
+    'INSERT INTO puzzle_attempts (puzzle_id, puzzle_rating, solved, rating_after, created_at) VALUES (?, ?, ?, ?, ?)',
+    [puzzleId, puzzleRating, Number(solved), rating, Date.now()],
+  );
+  saveSettings({ puzzleRating: rating });
+  return { rating, delta: rating - before, ...puzzleStats() };
 }
 
 // ---------- coach cache ----------

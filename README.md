@@ -21,6 +21,7 @@
 - **Game Review.** Accuracy, game rating, phase grades and an evaluation graph. Every move is classified from Brilliant to Blunder, with arrows for the best move and for the refutation.
 - **What-if board.** Drag any piece during a review to explore a variation with live engine lines.
 - **Learn from Mistakes.** Your mistakes, misses and blunders become drills with three levels of hints. They come back after 1, 4 and 12 days until you master them.
+- **Puzzles.** 125,000 free puzzles, starting from your Chess.com puzzle rating. Your rating moves with every result, and the puzzles follow it.
 - **Insights.** Accuracy trend, tactical blind spots, opening leaks, time trouble and blunder timing.
 - **Coach Chat.** Ask about one game or all of them. Answers are based on your Stockfish results and stream in over Server-Sent Events.
 - **Your choice of coach.** Built-in rules (no AI, the default), Claude Code, Codex, Claude API, OpenAI, Gemini or Ollama.
@@ -42,6 +43,7 @@
 - It has the built-in rule coach only. AI coaches and Coach Chat need the local version.
 - Your games are saved in that browser, on that device. Clearing the site's data deletes them, and Safari may delete them after about a week without a visit.
 - You can import by username or PGN, but not by game URL, because Chess.com blocks that lookup from other websites.
+- It can see your best Chess.com puzzle rating but not the current one, so check the number before you start the puzzles.
 - It works in one tab at a time.
 
 It works on phones and tablets too.
@@ -102,7 +104,7 @@ VITE_BACKEND=browser bun run --filter @ca/web dev # develop in browser mode
 
 In the local version, the server listens only on `127.0.0.1`, and your games, results and any API key you enter stay in the local SQLite file. Two things use the network:
 
-- Syncing sends the username you enter to Chess.com's public API.
+- Syncing games and showing your ratings send the username you enter to Chess.com.
 - An AI coach sends the relevant game data to the provider you pick. The built-in rule coach sends nothing.
 
 The hosted site can count visits with [GoatCounter](https://www.goatcounter.com), which uses no cookies. It receives the section you open (such as `/review`), the site that linked you here, your screen size, and the IP address and browser details that come with any web request, which GoatCounter uses for country and browser totals. It never receives your username or games. The local version counts nothing.
@@ -128,7 +130,7 @@ flowchart LR
 | `apps/server`          | HTTP API, database, Stockfish pool, batch analysis and coach providers                      |
 | `apps/web`             | Single-page app                                                                             |
 | `apps/web/src/browser` | Browser replacements for the database, Stockfish and server process                         |
-| `scripts`              | Demo recorder and end-to-end check                                                          |
+| `scripts`              | Demo recorder, end-to-end check and puzzle builder                                          |
 
 ## Development
 
@@ -139,6 +141,17 @@ bun run typecheck
 bun run lint
 bun run test:e2e    # against a running app; use an empty DB_PATH
 ```
+
+<details>
+<summary>Rebuilding the puzzles</summary>
+
+This downloads about 300 MB and rewrites `apps/web/public/puzzles`. It needs `zstd`.
+
+```sh
+curl -s https://database.lichess.org/lichess_db_puzzle.csv.zst | zstd -dc | bun scripts/build-puzzles.ts
+```
+
+</details>
 
 <details>
 <summary>Re-recording the demo</summary>
@@ -157,13 +170,15 @@ APP_URL=http://127.0.0.1:3002 bun run demo:record
 
 ## Known limits
 
-- Pawns always promote to a queen on the board.
+- Pawns always promote to a queen on the board. Puzzles that need another piece are left out.
+- Chess.com and Lichess rate puzzles separately, so the first few may feel too easy or too hard until your rating settles.
+- Puzzles you solved on Chess.com cannot be imported one by one. Chess.com shares only the totals.
 - Chat history is lost when you reload the page.
 - Chat streams word by word with Claude Code only. Other providers send the whole answer at once.
 - Chat with Codex and the API providers has not been tested against the live services yet.
 
 ## License and credits
 
-Licensed under [GPL-3.0-or-later](LICENSE), the same license as [chessground](https://github.com/lichess-org/chessground) and [chessops](https://github.com/niklasf/chessops), which this project builds on. Opening names come from [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings) (CC0). Analysis is by [Stockfish](https://stockfishchess.org), which you install separately.
+Licensed under [GPL-3.0-or-later](LICENSE), the same license as [chessground](https://github.com/lichess-org/chessground) and [chessops](https://github.com/niklasf/chessops), which this project builds on. Opening names come from [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings) (CC0), and puzzles from the [Lichess puzzle database](https://database.lichess.org/#puzzles) (CC0). Analysis is by [Stockfish](https://stockfishchess.org), which you install separately.
 
 The demo uses public games from Chess.com. This project is not affiliated with or endorsed by Chess.com or any player shown.

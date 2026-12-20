@@ -66,6 +66,15 @@ CREATE TABLE IF NOT EXISTS drills (
 );
 CREATE INDEX IF NOT EXISTS drills_due ON drills(next_review_at);
 
+CREATE TABLE IF NOT EXISTS puzzle_attempts (
+  id INTEGER PRIMARY KEY,
+  puzzle_id TEXT NOT NULL,
+  puzzle_rating INTEGER NOT NULL,
+  solved INTEGER NOT NULL,
+  rating_after INTEGER NOT NULL,
+  created_at INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS coach_cache (
   key TEXT PRIMARY KEY,
   provider TEXT NOT NULL,

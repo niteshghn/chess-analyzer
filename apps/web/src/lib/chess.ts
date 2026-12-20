@@ -1,4 +1,5 @@
 import { CLASS_META, type MoveClassification, posFromFen, stdUci, winPctFromCp } from '@ca/core';
+import type { DrawShape } from 'chessground/draw';
 import { makeFen } from 'chessops/fen';
 import { makeSan } from 'chessops/san';
 import { parseSquare } from 'chessops/util';
@@ -15,7 +16,7 @@ export function boardMove(fen: string, orig: string, dest: string) {
   const uci = stdUci(pos, move);
   const san = makeSan(pos, move);
   pos.play(move);
-  return { uci, san, fenAfter: makeFen(pos.toSetup()) };
+  return { uci, san, fenAfter: makeFen(pos.toSetup()), mate: pos.isCheckmate() };
 }
 
 export const evalText = (cp?: number, mate?: number) =>
@@ -41,3 +42,8 @@ export function badgeSvg(c: MoveClassification) {
 }
 
 export const uciSquares = (uci: string) => [uci.slice(0, 2), uci.slice(2, 4)] as [string, string];
+
+export function arrow(uci: string, brush: string): DrawShape {
+  const [orig, dest] = uciSquares(uci);
+  return { orig, dest, brush } as DrawShape;
+}

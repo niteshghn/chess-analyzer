@@ -5,7 +5,7 @@
   import ClassIcon from '../components/ClassIcon.svelte';
   import CoachBubble from '../components/CoachBubble.svelte';
   import { api } from '../lib/api';
-  import { boardMove, uciSquares } from '../lib/chess';
+  import { arrow, boardMove, uciSquares } from '../lib/chess';
   import BoardThemePicker from '../components/BoardThemePicker.svelte';
   import Board from '../lib/chessground/Board.svelte';
   import { play, sanSound } from '../lib/sound';
@@ -117,11 +117,6 @@
       movable = x.userColor;
     }
   }
-
-  const arrow = (uci: string, brush: string): DrawShape => {
-    const [o, dd] = uciSquares(uci);
-    return { orig: o as never, dest: dd as never, brush };
-  };
 
   function bounce(text: string, kind: 'bad' | 'warn', showFen: string, showLast: string[], refute?: string) {
     failed = true;

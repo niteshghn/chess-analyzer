@@ -16,7 +16,7 @@ import {
   listGames,
   saveSettings,
 } from '../db/repo';
-import { CHESSCOM_HEADERS } from '../platform';
+import { CHESSCOM_HEADERS, CHESSCOM_SITE } from '../platform';
 
 const API = 'https://api.chess.com/pub/player';
 
@@ -152,6 +152,40 @@ export function chesscomRoutes(book: OpeningBook) {
         if (body.maxGames && matched >= body.maxGames) break;
       }
       return c.json({ inserted, skipped, months: months.length });
+    } catch (e) {
+      return c.json({ error: (e as Error).message }, 502);
+    }
+  });
+
+  app.get('/chesscom/ratings', async (c) => {
+    const username = getSettings().username.trim().toLowerCase();
+    if (!/^[a-z0-9_-]{2,40}$/.test(username))
+      return c.json({ error: 'Set your Chess.com username first' }, 400);
+    try {
+      const [s, site] = await Promise.all([
+        getJson(`${API}/${username}/stats`),
+        // the public API has only the best puzzle rating; the stats page also has the current one
+        CHESSCOM_SITE
+          ? getJson(`https://www.chess.com/callback/member/stats/${username}`).catch(() => null)
+          : null,
+      ]);
+      const puzzles = site?.stats?.find((x: any) => x.key === 'tactics')?.stats;
+      return c.json({
+        username,
+        games: ['rapid', 'blitz', 'bullet', 'daily']
+          .filter((k) => s[`chess_${k}`]?.last)
+          .map((k) => {
+            const { last, best, record } = s[`chess_${k}`];
+            return { type: k, rating: last.rating, best: best?.rating, ...record };
+          }),
+        puzzles: {
+          rating: puzzles?.rating,
+          best: puzzles?.highest_rating ?? s.tactics?.highest?.rating,
+          attempts: puzzles?.attempt_count,
+          solved: puzzles?.passed_count,
+        },
+        rush: s.puzzle_rush?.best?.score,
+      });
     } catch (e) {
       return c.json({ error: (e as Error).message }, 502);
     }

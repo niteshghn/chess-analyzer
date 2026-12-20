@@ -9,6 +9,7 @@ import { chesscomRoutes } from './routes/chesscom';
 import { coachRoutes } from './routes/coach';
 import { drillRoutes } from './routes/drills';
 import { insightsRoutes } from './routes/insights';
+import { puzzleRoutes } from './routes/puzzles';
 
 const publicSettings = (s: Settings) => ({ ...s, apiKey: s.apiKey ? '••••' + s.apiKey.slice(-4) : '' });
 
@@ -33,12 +34,17 @@ export function createBackend(book: OpeningBook, broadcast: (msg: object) => voi
             1,
             Math.min(k === 'depth' ? 30 : k === 'fastDepth' ? 20 : 16, Number(patch[k]) || 1),
           );
+      if (patch.puzzleRating !== undefined)
+        patch.puzzleRating = Number(patch.puzzleRating) // 0 = not chosen yet
+          ? Math.max(100, Math.min(4000, Math.round(Number(patch.puzzleRating))))
+          : 0;
       return c.json(publicSettings(saveSettings(patch)));
     })
     .route('/', chesscomRoutes(book))
     .route('/', analysisRoutes(queue))
     .route('/', insightsRoutes())
     .route('/', drillRoutes(engine))
+    .route('/', puzzleRoutes())
     .route('/', coachRoutes());
   api.onError((e, c) => {
     console.error(e);
