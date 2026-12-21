@@ -9,7 +9,9 @@
     type ParsedPly,
     type PlyAnalysis,
     parseGames,
+    playUci,
     posFromFen,
+    uciToSan,
   } from '@ca/core';
   import type { DrawShape } from 'chessground/draw';
   import { onDestroy, onMount, tick } from 'svelte';
@@ -37,13 +39,13 @@
   let ply = $state(0);
   let mode = $state<'summary' | 'review'>('summary');
   let orientation = $state<'white' | 'black'>('white');
-  let showBest = $state(false);
   let autoplay = $state<ReturnType<typeof setInterval> | null>(null);
   let drillCount = $state(0);
   let notFound = $state(false);
   let explain = $state<{ ply: number; text: string; provider: string; loading: boolean; error?: string } | null>(null);
   let summaryAi = $state<{ text: string; loading: boolean; provider: string } | null>(null);
-  let sandbox = $state<{ fen: string; moves: string[]; lastMove: string[]; fromPly: number } | null>(null);
+  // `best`: the board shows the engine's move in place of the one played at fromPly
+  let sandbox = $state<{ fen: string; moves: string[]; lastMove: string[]; fromPly: number; best?: boolean } | null>(null);
   let liveLines = $state<EngineLine[]>([]);
   let liveId = 0;
 
@@ -90,6 +92,11 @@
 
   // Eval shown on the bar (White's perspective)
   const barEval = $derived.by(() => {
+    if (sandbox?.best) {
+      const l = cur?.topLines?.[0];
+      const sign = cur?.color === 'white' ? 1 : -1;
+      return { cp: l?.cp !== undefined ? l.cp * sign : undefined, mate: l?.mate !== undefined ? l.mate * sign : undefined };
+    }
     if (sandbox) {
       const l = liveLines[0];
       if (!l) return { cp: undefined as number | undefined, mate: undefined as number | undefined };
@@ -103,13 +110,14 @@
   const BAD = new Set(['inaccuracy', 'mistake', 'miss', 'blunder']);
   const shapes = $derived.by<DrawShape[]>(() => {
     const s: DrawShape[] = [];
+    if (sandbox?.best) return sandbox.moves.length ? [{ orig: sandbox.lastMove[1] as never, customSvg: { html: badgeSvg('best'), center: 'orig' } }] : s;
     if (sandbox) {
       if (liveLines[0]?.pv[0]) s.push({ orig: liveLines[0].pv[0].slice(0, 2) as never, dest: liveLines[0].pv[0].slice(2, 4) as never, brush: 'blue' });
       return s;
     }
     if (!cur?.classification) return s;
     const [, dest] = uciSquares(cur.uci);
-    if ((showBest || BAD.has(cur.classification)) && cur.bestMoveUci && cur.bestMoveUci !== cur.uci) {
+    if (BAD.has(cur.classification) && cur.bestMoveUci && cur.bestMoveUci !== cur.uci) {
       const [o, d] = uciSquares(cur.bestMoveUci);
       s.push({ orig: o as never, dest: d as never, brush: 'green' });
     }
@@ -160,6 +168,26 @@
     if (n > 0 && mode === 'summary' && analysis) mode = 'review';
   }
 
+  const back = () => goTo(sandbox ? sandbox.fromPly : ply - 1);
+  const resume = () => goTo(sandbox!.fromPly, false);
+  const canShowBest = $derived(!!cur?.bestMoveUci && cur.bestMoveUci !== cur.uci && (!sandbox || !!sandbox.best));
+
+  /** Takes the played move back, then plays the best one on the board. */
+  function showBest() {
+    if (sandbox?.best) return resume();
+    if (!canShowBest || !cur?.bestMoveUci) return;
+    if (autoplay) toggleAutoplay();
+    const { fenBefore, bestMoveUci, ply: at } = cur;
+    const [orig, dest] = uciSquares(bestMoveUci);
+    sandbox = { fen: fenBefore, moves: [], lastMove: at > 1 ? uciSquares(plies[at - 2].uci) : [], fromPly: at, best: true };
+    setTimeout(() => {
+      if (!sandbox?.best || sandbox.moves.length || sandbox.fromPly !== at) return; // the user moved on
+      const san = uciToSan(fenBefore, bestMoveUci);
+      play(sanSound(san));
+      sandbox = { fen: playUci(fenBefore, bestMoveUci) ?? fenBefore, moves: [san], lastMove: [orig, dest], fromPly: at, best: true };
+    }, 350);
+  }
+
   function toggleAutoplay() {
     if (autoplay) {
       clearInterval(autoplay);
@@ -177,14 +205,14 @@
     if ((e.target as HTMLElement).closest('input,textarea,select')) return;
     const k = e.key;
     if (k === 'ArrowRight') goTo(ply + 1);
-    else if (k === 'ArrowLeft') goTo(sandbox ? sandbox.fromPly : ply - 1);
+    else if (k === 'ArrowLeft') back();
     else if (k === 'ArrowUp') goTo(0);
     else if (k === 'ArrowDown') goTo(plies.length);
     else if (k === ' ') toggleAutoplay();
     else if (k === 'f') orientation = orientation === 'white' ? 'black' : 'white';
-    else if (k === 'b') showBest = !showBest;
+    else if (k === 'b') showBest();
     else if (k === 'e') runExplain();
-    else if (k === 'Escape' && sandbox) goTo(sandbox.fromPly, false);
+    else if (k === 'Escape' && sandbox) resume();
     else return;
     e.preventDefault();
   }
@@ -254,7 +282,7 @@
       </div>
       <PlayerBar name={game[bottomName].username} rating={game[bottomName].rating} clock={clockFor(bottomName)} material={material[bottomName]} color={bottomName} isUser={game.userColor === bottomName} />
       <div class="mt-2 flex justify-center {mode === 'review' ? 'max-lg:hidden' : ''}"><BoardThemePicker /></div>
-      <p class="mt-1 text-center text-xs text-[#6f6d6a] max-lg:hidden">← → step · ↑ ↓ start/end · space autoplay · f flip · b best arrow · e explain · scroll over board · drag a piece to explore</p>
+      <p class="mt-1 text-center text-xs text-[#6f6d6a] max-lg:hidden">← → step · ↑ ↓ start/end · space autoplay · f flip · b best move · e explain · scroll over board · drag a piece to explore</p>
     </section>
 
     <!-- Side panel -->
@@ -327,11 +355,11 @@
       {:else}
         <!-- Fixed height so Next / the move list never jump between moves. Small screens put the buttons first, right under the board. -->
         <div class="max-lg:-order-1 lg:h-[208px] lg:overflow-y-auto lg:pr-1">
-        {#if sandbox}
+        {#if sandbox && !sandbox.best}
           <div class="rounded-lg border border-[#5c8bb0]/40 bg-[#5c8bb0]/10 p-3 text-sm">
             <div class="mb-1 flex items-center justify-between">
               <span class="font-bold text-[#9cc3e6]">Exploring a variation</span>
-              <button class="btn px-2 py-1 text-xs" onclick={() => goTo(sandbox!.fromPly, false)}>↩ Back to game (Esc)</button>
+              <button class="btn px-2 py-1 text-xs" onclick={resume}>↩ Back to game (Esc)</button>
             </div>
             <div class="text-[#d6d4d1]">{sandbox.moves.join(' ')}</div>
           </div>
@@ -348,24 +376,23 @@
             {/each}
           </div>
         {:else if cur?.classification}
-          {@const m = meta(cur.classification)!}
+          {@const best = !!sandbox?.best}
+          {@const m = meta(best ? 'best' : cur.classification)!}
           <CoachBubble tone={m.color} loading={explain?.ply === cur.ply && explain.loading}>
             <div class="mb-1 flex items-center gap-2">
-              <ClassIcon c={cur.classification} size={20} />
-              <span class="font-bold" style="color:{m.color === '#f7c631' ? '#b8900f' : m.color}">{cur.san} is {['inaccuracy', 'excellent'].includes(cur.classification) ? 'an' : 'a'} {m.label.toLowerCase()} move</span>
-              <span class="tabular ml-auto rounded bg-[#312e2b] px-1.5 py-0.5 text-xs font-bold text-white">{evalText(cur.evalCp, cur.evalMate)}</span>
+              <ClassIcon c={best ? 'best' : cur.classification} size={20} />
+              <span class="font-bold" style="color:{m.color === '#f7c631' ? '#b8900f' : m.color}">{#if best}{cur.bestMoveSan} is best{:else}{cur.san} is {['inaccuracy', 'excellent'].includes(cur.classification) ? 'an' : 'a'} {m.label.toLowerCase()} move{/if}</span>
+              <span class="tabular ml-auto rounded bg-[#312e2b] px-1.5 py-0.5 text-xs font-bold text-white">{evalText(barEval.cp, barEval.mate)}</span>
             </div>
+            {#if best}<p class="mb-1 text-sm"><b class="text-[#5d8a35]">Best line:</b> {cur.topLines?.[0]?.pvSan?.slice(0, 6).join(' ')}</p>{/if}
             <p>{explain?.ply === cur.ply && explain.text ? explain.text : cur.llmExplanation ?? cur.ruleExplanation}</p>
             {#if explain?.ply === cur.ply && !explain.loading}
               <p class="mt-1 text-[11px] text-[#8b8987]">— {PROVIDER_LABEL[explain.provider as 'rule'] ?? explain.provider}{explain.error ? ` (fallback: ${explain.error.slice(0, 80)})` : ''}</p>
             {/if}
-            {#if cur.motifs?.length}
+            {#if cur.motifs?.length && !best}
               <div class="mt-1.5 flex flex-wrap gap-1">
                 {#each cur.motifs as mo}<span class="rounded-full bg-[#7c3aed]/15 px-2 py-0.5 text-[11px] font-bold text-[#6d28d9]">{MOTIF_LABEL[mo]}</span>{/each}
               </div>
-            {/if}
-            {#if showBest && cur.topLines?.[0]}
-              <p class="mt-1.5 text-sm"><b class="text-[#5d8a35]">Best:</b> {cur.topLines[0].pvSan?.slice(0, 6).join(' ')}</p>
             {/if}
           </CoachBubble>
         {:else}
@@ -375,12 +402,16 @@
         {/if}
         </div>
         <div class="grid gap-2 whitespace-nowrap max-sm:gap-1.5 max-sm:[&_.btn]:px-2.5 max-lg:-order-2 max-lg:grid-cols-[auto_1fr_1fr_1fr] lg:grid-cols-3">
-          <button class="btn lg:hidden" aria-label="Back one move" onclick={() => goTo((sandbox ? sandbox.fromPly : ply) - 1)}>◀</button>
-          <button class="btn btn-warm" onclick={runExplain} disabled={!!sandbox || !cur?.classification}>💡 Explain</button>
-          <button class="btn btn-cool {showBest ? 'ring-2 ring-white' : ''}" onclick={() => (showBest = !showBest)} disabled={!!sandbox || !cur?.classification}>★ Best</button>
-          <button class="btn btn-primary" onclick={() => goTo(ply + 1)} disabled={ply >= plies.length}>Next →</button>
+          <button class="btn lg:hidden!" aria-label="Back one move" onclick={back}>◀</button>
+          <button class="btn btn-warm" onclick={runExplain} disabled={(sandbox && !sandbox.best) || !cur?.classification}>💡 Explain</button>
+          <button class="btn btn-cool {sandbox?.best ? 'ring-2 ring-white' : ''}" aria-pressed={!!sandbox?.best} onclick={showBest} disabled={!canShowBest} title={cur?.bestMoveUci === cur?.uci && cur ? 'This was the best move' : undefined}>★ Best</button>
+          {#if sandbox?.best}
+            <button class="btn btn-primary" onclick={resume}>▶ Resume</button>
+          {:else}
+            <button class="btn btn-primary" onclick={() => goTo(ply + 1)} disabled={ply >= plies.length}>Next →</button>
+          {/if}
         </div>
-        <MoveList moves={plies.map((p) => ({ san: p.san, c: p.classification }))} current={sandbox ? sandbox.fromPly : ply} onSelect={(n) => goTo(n)} />
+        <MoveList moves={plies.map((p) => ({ san: p.san, c: p.classification }))} current={sandbox ? sandbox.fromPly : ply} variation={sandbox?.best ? sandbox.moves[0] : undefined} onSelect={(n) => goTo(n)} />
         <EvalGraph points={graphPoints} current={sandbox ? sandbox.fromPly : ply} onSelect={(i) => goTo(i, false)} height={64} />
         {#if drillCount}
           <a class="btn btn-hot py-2" href="#/learn?game={game.id}">🎯 Practice Mistakes ({drillCount})</a>
@@ -389,7 +420,7 @@
 
       <div class="grid grid-cols-6 gap-1.5">
         <button class="btn" aria-label="First move" onclick={() => goTo(0)}>⏮</button>
-        <button class="btn" aria-label="Previous move" onclick={() => goTo((sandbox ? sandbox.fromPly : ply) - 1)}>◀</button>
+        <button class="btn" aria-label="Previous move" onclick={back}>◀</button>
         <button class="btn" aria-label="Autoplay" onclick={toggleAutoplay}>{autoplay ? '❚❚' : '▶'}</button>
         <button class="btn" aria-label="Next move" onclick={() => goTo(ply + 1)}>▶|</button>
         <button class="btn" aria-label="Last move" onclick={() => goTo(plies.length)}>⏭</button>

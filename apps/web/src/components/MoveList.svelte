@@ -5,7 +5,8 @@
     san: string;
     c?: MoveClassification;
   }
-  let { moves, current, onSelect }: { moves: M[]; current: number; onSelect: (ply: number) => void } = $props();
+  // variation: a move shown in place of the current one
+  let { moves, current, variation, onSelect }: { moves: M[]; current: number; variation?: string; onSelect: (ply: number) => void } = $props();
   const rows = $derived(Array.from({ length: Math.ceil(moves.length / 2) }, (_, k) => [moves[2 * k], moves[2 * k + 1]]));
   let box: HTMLDivElement;
   // scroll only the list: scrollIntoView would also scroll the page and make the layout jump on every move
@@ -25,7 +26,7 @@
           {@const ply = 2 * k + j + 1}
           <button
             data-ply={ply}
-            class="flex items-center gap-1.5 rounded px-2 py-1 text-left font-semibold hover:bg-white/5 {current === ply ? 'bg-[#4b4847] text-white' : 'text-[#d6d4d1]'}"
+            class="flex items-center gap-1.5 rounded px-2 py-1 text-left font-semibold hover:bg-white/5 {current === ply && !variation ? 'bg-[#4b4847] text-white' : 'text-[#d6d4d1]'}"
             onclick={() => onSelect(ply)}
           >
             {#if m.c && SHOW.has(m.c)}<ClassIcon c={m.c} size={16} />{/if}
@@ -36,5 +37,11 @@
         {/if}
       {/each}
     </div>
+    {#if variation && Math.ceil(current / 2) === k + 1}
+      <div class="ml-4 flex items-center gap-1.5 border-l border-[#6f6d6a] py-1 pl-6 font-semibold" data-testid="variation">
+        <span class="text-[#6f6d6a]">{k + 1}{current % 2 ? '.' : '...'}</span>
+        <span class="flex items-center gap-1.5 rounded bg-[#4b4847] px-2 py-0.5 text-white"><ClassIcon c="best" size={16} />{variation}</span>
+      </div>
+    {/if}
   {/each}
 </div>

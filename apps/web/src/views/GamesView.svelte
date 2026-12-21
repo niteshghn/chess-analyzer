@@ -134,7 +134,7 @@
   <section class="card h-fit p-4 max-sm:p-3">
     <div class="flex items-center justify-between">
       <h1 class="text-lg font-bold text-white">Import games</h1>
-      {#if total > 0}<button class="btn btn-primary lg:hidden" aria-expanded={!foldImport} onclick={() => (openImport = !openImport)}>{foldImport ? '+ Add games' : 'Close'}</button>{/if}
+      {#if total > 0}<button class="btn btn-primary lg:hidden!" aria-expanded={!foldImport} onclick={() => (openImport = !openImport)}>{foldImport ? '+ Add games' : 'Close'}</button>{/if}
     </div>
     <div class="mt-3 {foldImport ? 'max-lg:hidden' : ''}">
     <div class="mb-4 grid grid-cols-3 gap-1 rounded-lg bg-[#161512] p-1 text-sm">

@@ -76,6 +76,29 @@ const navBox = await page
   .boundingBox()
   .catch(() => null);
 assert.ok(nextBox.y + nextBox.height <= (navBox?.y ?? page.viewportSize().height), 'Next is off screen');
+// Best plays the engine's move on the board, Resume returns to the game
+const pieces = () =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('cg-board piece:not(.ghost)')]
+      .map((p) => `${p.cgKey}${p.cgPiece}`)
+      .sort()
+      .join(),
+  );
+const weak = (await page.locator('[data-ply]').count()) > 10 ? 9 : 6; // 5. Nxf7 in one game, 3... Nf6 in the other
+await page.locator(`[data-ply="${weak}"]`).click();
+await page.waitForTimeout(400);
+const played = await pieces();
+await page.getByRole('button', { name: '★ Best' }).click();
+await page.getByTestId('variation').waitFor();
+await page.getByText(/ is best$/).waitFor();
+await page.waitForTimeout(400);
+assert.notEqual(await pieces(), played, 'Best must move a piece on the board');
+await page.getByRole('button', { name: 'Resume' }).click();
+await page.waitForTimeout(400);
+assert.equal(await pieces(), played, 'Resume must return to the game');
+await page.locator('[data-ply="1"]').click();
+await page.waitForFunction(() => scrollY === 0);
+ok('Best plays the move, Resume goes back');
 const gameHash = await page.evaluate(() => location.hash);
 // two taps on touch screens, a drag elsewhere
 async function playMove(uci) {

@@ -19,6 +19,7 @@
 ## Features
 
 - **Game Review.** Accuracy, game rating, phase grades and an evaluation graph. Every move is classified from Brilliant to Blunder, with arrows for the best move and for the refutation.
+- **Best move on the board.** Press Best to take a move back and see the engine's choice played instead, then Resume the game.
 - **What-if board.** Drag any piece during a review to explore a variation with live engine lines.
 - **Learn from Mistakes.** Your mistakes, misses and blunders become drills with three levels of hints. They come back after 1, 4 and 12 days until you master them.
 - **Puzzles.** 125,000 free puzzles, starting from your Chess.com puzzle rating. Your rating moves with every result, and the puzzles follow it.
@@ -72,7 +73,7 @@ bun run start                 # http://127.0.0.1:3001
 | `↑` `↓` | Start / end of the game |
 | `Space` | Autoplay                |
 | `F`     | Flip the board          |
-| `B`     | Show the best move      |
+| `B`     | Play the best move      |
 | `E`     | Explain the move        |
 | `Esc`   | Leave a variation       |
 

@@ -121,7 +121,7 @@ try {
   await sleep(1300);
   await click(button('Explain'));
   await sleep(1500);
-  await click(button('Best'));
+  await click(button('★ Best'));
   await sleep(1800);
   await shot('review-move');
 
