@@ -68,8 +68,9 @@ function relinkUser(username: string) {
       `UPDATE games SET user_color = CASE WHEN lower(white_name) = ?1 THEN 'white' WHEN lower(black_name) = ?1 THEN 'black' END`,
       [u],
     );
+    // IS, not =: gives 0 instead of NULL when neither player is you
     db.run(
-      `UPDATE plies SET is_user = (SELECT plies.color = g.user_color FROM games g WHERE g.id = plies.game_id)`,
+      `UPDATE plies SET is_user = (SELECT plies.color IS g.user_color FROM games g WHERE g.id = plies.game_id)`,
     );
   })();
 }

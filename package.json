@@ -16,7 +16,7 @@
     "dev": "bun run --filter '*' dev",
     "build": "bun run --filter @ca/web build",
     "start": "bun run build && NODE_ENV=production bun apps/server/index.ts",
-    "test": "bun test packages apps/web",
+    "test": "bun test packages apps/web apps/server",
     "lint": "biome check .",
     "typecheck": "tsc --noEmit && bun run --filter @ca/web typecheck",
     "demo:record": "bun scripts/record-demo.mjs",

@@ -64,7 +64,7 @@ export const BOARD_THEMES: BoardTheme[] = [
     highlight: 'rgba(155, 199, 0, 0.41)',
   },
 ];
-export const DEFAULT_THEME = 'ocean';
+export const DEFAULT_THEME = 'tournament';
 
 /** 8×8 board as one SVG; each colour is a board-wide gradient so it shifts across the squares. */
 function boardSvg(t: BoardTheme) {
